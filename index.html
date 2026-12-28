@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cometflow PagePulse — Free Website Checker</title>
-  <meta name="description" content="Free website checker by X Studios Ops. Enter a URL to get performance, SEO, accessibility, best-practices, security headers, sitemap, favicon, Open Graph and broken-link checks." />
+  <meta name="description" content="Free website checker by X Studios Ops. Enter a URL to get performance, SEO, accessibility, best practices, security, and on-page checks." />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="site-header">
-    <div class="container">
+    <div class="container header-inner">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">P</span>
         <div class="brand-text">
@@ -17,14 +17,17 @@
           <p class="tagline">Free website checker by X Studios Ops</p>
         </div>
       </div>
-      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">Dark</button>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+        <span class="toggle-icon" aria-hidden="true">☾</span>
+        <span class="toggle-label">Dark</span>
+      </button>
     </div>
   </header>
 
   <main class="container">
     <section class="hero">
       <h2>Check any website in seconds</h2>
-      <p class="hero-sub">Paste a URL. Get a clear report across performance, SEO, accessibility, best practices, security headers, sitemap, favicon, Open Graph and broken links.</p>
+      <p class="hero-sub">Paste a URL. Get a clear report across performance, SEO, accessibility, best practices, security headers, HTTPS, mobile, on-page SEO, images, and broken links.</p>
 
       <form id="checkForm" class="url-form" novalidate>
         <label for="urlInput" class="sr-only">Website URL</label>
@@ -42,7 +45,7 @@
       </form>
     </section>
 
-    <section id="progress" class="progress hidden" aria-live="polite">
+    <section id="progress" class="progress hidden" aria-live="polite" aria-busy="true">
       <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
       <p id="progressText" class="progress-text">Starting…</p>
     </section>
@@ -51,9 +54,15 @@
 
     <section id="results" class="results hidden">
       <div class="score-hero">
-        <div class="score-circle" id="scoreCircle" aria-label="Overall score">
-          <span id="overallScore" class="score-number">—</span>
-          <span class="score-label">Overall</span>
+        <div class="score-ring-wrap" aria-label="Overall score">
+          <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-track" cx="60" cy="60" r="52" />
+            <circle class="ring-fill" cx="60" cy="60" r="52" />
+          </svg>
+          <div class="score-ring-value">
+            <span id="overallScore" class="score-number">—</span>
+            <span class="score-label">Overall</span>
+          </div>
         </div>
         <div class="score-meta">
           <p id="scoreSummary" class="score-summary"></p>
@@ -61,23 +70,23 @@
         </div>
       </div>
 
-      <div class="cards-grid">
-        <article class="score-card" data-cat="performance">
+      <div class="cards-grid" id="scoreCards">
+        <article class="score-card" data-cat="performance" style="--i:0">
           <h3>Performance</h3>
           <div class="card-score"><span class="card-num">—</span></div>
           <p class="card-status"></p>
         </article>
-        <article class="score-card" data-cat="accessibility">
+        <article class="score-card" data-cat="accessibility" style="--i:1">
           <h3>Accessibility</h3>
           <div class="card-score"><span class="card-num">—</span></div>
           <p class="card-status"></p>
         </article>
-        <article class="score-card" data-cat="best-practices">
+        <article class="score-card" data-cat="best-practices" style="--i:2">
           <h3>Best Practices</h3>
           <div class="card-score"><span class="card-num">—</span></div>
           <p class="card-status"></p>
         </article>
-        <article class="score-card" data-cat="seo">
+        <article class="score-card" data-cat="seo" style="--i:3">
           <h3>SEO</h3>
           <div class="card-score"><span class="card-num">—</span></div>
           <p class="card-status"></p>
@@ -106,9 +115,11 @@
     </section>
 
     <section class="manual-review card">
-      <h3>Want better results? Get a manual review.</h3>
-      <p>Contact us for pricing. A human expert reviews your site and sends you a prioritized action plan.</p>
-      <a id="manualReviewBtn" class="btn-primary" href="#" target="_blank" rel="noopener noreferrer">Contact us for pricing</a>
+      <div class="manual-review-inner">
+        <h3>Want better results? Get a manual review.</h3>
+        <p>A human expert reviews your site and sends you a prioritized action plan. Contact us for pricing.</p>
+        <a id="manualReviewBtn" class="btn-primary" href="#" target="_blank" rel="noopener noreferrer">Contact us for pricing</a>
+      </div>
     </section>
   </main>
 
