@@ -2,7 +2,123 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Cometflow PagePulse</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cometflow PagePulse — Free Website Checker</title>
+  <meta name="description" content="Free website checker by X Studios Ops. Enter a URL to get performance, SEO, accessibility, best-practices, security headers, sitemap, favicon, Open Graph and broken-link checks." />
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body><h1>placeholder</h1></body>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <div class="brand-text">
+          <h1>Cometflow PagePulse</h1>
+          <p class="tagline">Free website checker by X Studios Ops</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">Dark</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h2>Check any website in seconds</h2>
+      <p class="hero-sub">Paste a URL. Get a clear report across performance, SEO, accessibility, best practices, security headers, sitemap, favicon, Open Graph and broken links.</p>
+
+      <form id="checkForm" class="url-form" novalidate>
+        <label for="urlInput" class="sr-only">Website URL</label>
+        <div class="url-row">
+          <input id="urlInput" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" required aria-describedby="urlHint" />
+          <button type="submit" id="checkBtn" class="btn-primary">Check</button>
+        </div>
+        <p id="urlHint" class="hint">We add https:// if you leave it out.</p>
+
+        <div class="strategy-row" role="radiogroup" aria-label="Device strategy">
+          <span class="strategy-label">Device:</span>
+          <label class="radio-pill"><input type="radio" name="strategy" value="mobile" checked /> Mobile</label>
+          <label class="radio-pill"><input type="radio" name="strategy" value="desktop" /> Desktop</label>
+        </div>
+      </form>
+    </section>
+
+    <section id="progress" class="progress hidden" aria-live="polite">
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <p id="progressText" class="progress-text">Starting…</p>
+    </section>
+
+    <section id="errorBox" class="error-box hidden" role="alert"></section>
+
+    <section id="results" class="results hidden">
+      <div class="score-hero">
+        <div class="score-circle" id="scoreCircle" aria-label="Overall score">
+          <span id="overallScore" class="score-number">—</span>
+          <span class="score-label">Overall</span>
+        </div>
+        <div class="score-meta">
+          <p id="scoreSummary" class="score-summary"></p>
+          <p id="scoreUrl" class="score-url"></p>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <article class="score-card" data-cat="performance">
+          <h3>Performance</h3>
+          <div class="card-score"><span class="card-num">—</span></div>
+          <p class="card-status"></p>
+        </article>
+        <article class="score-card" data-cat="accessibility">
+          <h3>Accessibility</h3>
+          <div class="card-score"><span class="card-num">—</span></div>
+          <p class="card-status"></p>
+        </article>
+        <article class="score-card" data-cat="best-practices">
+          <h3>Best Practices</h3>
+          <div class="card-score"><span class="card-num">—</span></div>
+          <p class="card-status"></p>
+        </article>
+        <article class="score-card" data-cat="seo">
+          <h3>SEO</h3>
+          <div class="card-score"><span class="card-num">—</span></div>
+          <p class="card-status"></p>
+        </article>
+      </div>
+
+      <section class="panel">
+        <h3>Loading metrics</h3>
+        <div id="metrics" class="metrics"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Site checks</h3>
+        <div id="siteChecks" class="site-checks"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Failed audits</h3>
+        <p class="panel-sub">Grouped by category, most serious first. Each item has a plain-language fix and a copyable prompt.</p>
+        <div id="fixList" class="fix-list"></div>
+      </section>
+
+      <div class="actions-row">
+        <button type="button" id="savePdfBtn" class="btn-secondary">Save as PDF</button>
+      </div>
+    </section>
+
+    <section class="manual-review card">
+      <h3>Want better results? Get a manual review.</h3>
+      <p>Contact us for pricing. A human expert reviews your site and sends you a prioritized action plan.</p>
+      <a id="manualReviewBtn" class="btn-primary" href="#" target="_blank" rel="noopener noreferrer">Contact us for pricing</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="privacy">Privacy: we do not store your URL or results. Checks run on demand and are not saved.</p>
+      <p class="credit">By Pratyush Ranjan Roul</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
 </html>
