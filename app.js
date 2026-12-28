@@ -1,4 +1,3 @@
-const PSI_API_KEY = "YOUR_PSI_API_KEY";
 const CONTACT_LINK = "mailto:cometflowspaceofficial@gmail.com";
 
 const $ = (sel) => document.querySelector(sel);
@@ -12,7 +11,8 @@ const progressText = $("#progressText");
 const errorBox = $("#errorBox");
 const results = $("#results");
 const overallScoreEl = $("#overallScore");
-const scoreCircle = $("#scoreCircle");
+const scoreRingWrap = document.querySelector(".score-ring-wrap");
+const ringFill = document.querySelector(".ring-fill");
 const scoreSummary = $("#scoreSummary");
 const scoreUrl = $("#scoreUrl");
 const metricsEl = $("#metrics");
@@ -26,7 +26,10 @@ manualReviewBtn.href = CONTACT_LINK;
 const themeToggle = $("#themeToggle");
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
-  themeToggle.textContent = theme === "dark" ? "Light" : "Dark";
+  const label = themeToggle.querySelector(".toggle-label");
+  const icon = themeToggle.querySelector(".toggle-icon");
+  if (label) label.textContent = theme === "dark" ? "Light" : "Dark";
+  if (icon) icon.textContent = theme === "dark" ? "☀" : "☾";
   try { localStorage.setItem("theme", theme); } catch (e) {}
 }
 (function initTheme() {
@@ -82,26 +85,22 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-async function runPsi(url, strategy) {
-  if (!PSI_API_KEY || PSI_API_KEY === "YOUR_PSI_API_KEY") {
-    const err = new Error("PageSpeed API key is not configured. Set PSI_API_KEY in app.js.");
-    err.status = 401;
-    throw err;
+function setRing(score) {
+  const n = Math.max(0, Math.min(100, Number(score) || 0));
+  const circumference = 326.73;
+  const offset = circumference * (1 - n / 100);
+  if (ringFill) ringFill.style.strokeDashoffset = offset;
+  if (scoreRingWrap) {
+    scoreRingWrap.classList.remove("green", "yellow", "red");
+    scoreRingWrap.classList.add(scoreClass(n));
   }
-  const endpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
-  const params = new URLSearchParams();
-  params.set("url", url);
-  params.append("category", "performance");
-  params.append("category", "seo");
-  params.append("category", "accessibility");
-  params.append("category", "best-practices");
-  params.set("strategy", strategy);
-  if (PSI_API_KEY && PSI_API_KEY !== "YOUR_PSI_API_KEY") params.set("key", PSI_API_KEY);
+}
 
-  const res = await fetch(endpoint + "?" + params.toString());
+async function runPsi(url, strategy) {
+  const res = await fetch("/api/psi?url=" + encodeURIComponent(url) + "&strategy=" + encodeURIComponent(strategy));
   if (!res.ok) {
     let detail = "";
-    try { const j = await res.json(); detail = j.error && j.error.message ? j.error.message : ""; } catch (e) {}
+    try { const j = await res.json(); detail = j.error || ""; } catch (e) { detail = await res.text(); }
     const err = new Error(detail || ("PageSpeed request failed (" + res.status + ")"));
     err.status = res.status;
     throw err;
@@ -142,14 +141,88 @@ function renderMetrics(lhr) {
   });
 }
 
+function siteCheckRow(label, value, ok, extra) {
+  const div = document.createElement("div");
+  div.className = "site-check " + (ok ? "ok" : "fail");
+  div.innerHTML = `<span class="label">${esc(label)}</span><span class="value">${esc(value)}</span>${extra ? `<span class="extra">${esc(extra)}</span>` : ""}`;
+  return div;
+}
+
+function siteCheckGroup(title, rows) {
+  const wrap = document.createElement("div");
+  wrap.className = "site-check-group";
+  const h = document.createElement("h4");
+  h.textContent = title;
+  wrap.appendChild(h);
+  rows.forEach((r) => wrap.appendChild(r));
+  return wrap;
+}
+
 function renderSiteChecks(data) {
   siteChecksEl.innerHTML = "";
   if (!data) {
     siteChecksEl.innerHTML = `<p class="panel-sub">Site check unavailable.</p>`;
     return;
   }
-  const rows = [];
-  const headers = data.headers || {};
+
+  // Response & redirect
+  const respRows = [];
+  respRows.push(siteCheckRow("HTTP status", String(data.response && data.response.status), (data.response && data.response.status) < 400, data.response && data.response.contentType));
+  respRows.push(siteCheckRow("TTFB", (data.response && data.response.ttfbMs) + " ms", (data.response && data.response.ttfbMs) < 1000, "Time to first byte"));
+  respRows.push(siteCheckRow("HTML size", (data.response && data.response.htmlSizeKb) + " KB", true, ""));
+  respRows.push(siteCheckRow("Redirect hops", String(data.redirect && data.redirect.hops), !(data.redirect && data.redirect.loop), (data.redirect && data.redirect.chain || []).join(" → ")));
+  if (data.redirect && data.redirect.loop) {
+    const div = document.createElement("div");
+    div.className = "site-check fail";
+    div.innerHTML = `<span class="label">Redirect loop</span><span class="value">Detected</span>`;
+    respRows.push(div);
+  }
+  siteChecksEl.appendChild(siteCheckGroup("Response & redirects", respRows));
+
+  // HTTPS
+  const httpsRows = [];
+  const h = data.https || {};
+  httpsRows.push(siteCheckRow("Final URL is HTTPS", h.finalIsHttps ? "Yes" : "No", !!h.finalIsHttps, data.finalUrl));
+  httpsRows.push(siteCheckRow("HTTP redirects to HTTPS", h.httpRedirectsToHttps ? "Yes" : "No", !!h.httpRedirectsToHttps, ""));
+  httpsRows.push(siteCheckRow("Certificate valid", h.certificateValid ? "Yes" : "No", !!h.certificateValid, ""));
+  siteChecksEl.appendChild(siteCheckGroup("HTTPS / SSL", httpsRows));
+
+  // Mobile
+  const m = data.mobile || {};
+  const mobileRows = [];
+  mobileRows.push(siteCheckRow("Viewport meta", m.viewportPresent ? "Present" : "Missing", !!m.viewportPresent, m.viewportContent || ""));
+  mobileRows.push(siteCheckRow("Viewport sane", m.sane ? "Yes" : "No", !!m.sane, "width=device-width expected"));
+  siteChecksEl.appendChild(siteCheckGroup("Mobile", mobileRows));
+
+  // On-page SEO
+  const s = data.seo || {};
+  const seoRows = [];
+  seoRows.push(siteCheckRow("Title", s.title ? "Present" : "Missing", !!s.title && s.titleLength >= 30 && s.titleLength <= 60, (s.titleLength || 0) + " chars" + (s.title ? " — " + s.title : "")));
+  seoRows.push(siteCheckRow("Meta description", s.description ? "Present" : "Missing", !!s.description && s.descriptionLength >= 120 && s.descriptionLength <= 160, (s.descriptionLength || 0) + " chars"));
+  seoRows.push(siteCheckRow("Single h1", s.h1Count === 1 ? "Yes" : (s.h1Count + " found"), s.h1Count === 1, ""));
+  if (s.headingIssues && s.headingIssues.length) {
+    s.headingIssues.forEach((iss) => {
+      const div = document.createElement("div");
+      div.className = "site-check fail";
+      div.innerHTML = `<span class="label">Heading issue</span><span class="value">${esc(iss)}</span>`;
+      seoRows.push(div);
+    });
+  }
+  seoRows.push(siteCheckRow("Canonical", s.canonical ? "Present" : "Missing", !!s.canonical, s.canonical || ""));
+  seoRows.push(siteCheckRow("Lang attribute", s.lang ? "Present" : "Missing", !!s.lang, s.lang || ""));
+  seoRows.push(siteCheckRow("Robots noindex", s.noindex ? "Yes (noindex)" : "No", !s.noindex, ""));
+  siteChecksEl.appendChild(siteCheckGroup("On-page SEO", seoRows));
+
+  // Images
+  const im = data.images || {};
+  const imgRows = [];
+  imgRows.push(siteCheckRow("Total images", String(im.total || 0), true, ""));
+  imgRows.push(siteCheckRow("Missing alt text", String(im.missingAlt || 0), (im.missingAlt || 0) === 0, (im.missingAlt || 0) + " of " + (im.total || 0)));
+  siteChecksEl.appendChild(siteCheckGroup("Images", imgRows));
+
+  // Security headers
+  const headers = data.securityHeaders || {};
+  const secRows = [];
   const headerList = [
     ["HSTS", headers.hsts],
     ["CSP", headers.csp],
@@ -159,36 +232,56 @@ function renderSiteChecks(data) {
   ];
   headerList.forEach(([name, info]) => {
     const ok = !!(info && info.present);
-    rows.push({ label: name, value: ok ? "Present" : "Missing", ok, extra: ok && info.value ? info.value : "" });
+    secRows.push(siteCheckRow(name, ok ? "Present" : "Missing", ok, ok && info.value ? info.value : ""));
   });
-  rows.push({ label: "sitemap.xml", value: data.sitemap && data.sitemap.present ? "Present" : "Missing", ok: !!(data.sitemap && data.sitemap.present), extra: data.sitemap && data.sitemap.url ? data.sitemap.url : "" });
-  rows.push({ label: "Favicon", value: data.favicon && data.favicon.present ? "Present" : "Missing", ok: !!(data.favicon && data.favicon.present), extra: data.favicon && data.favicon.url ? data.favicon.url : "" });
+  siteChecksEl.appendChild(siteCheckGroup("Security headers", secRows));
 
+  // Caching
+  const c = data.caching || {};
+  const cacheRows = [];
+  cacheRows.push(siteCheckRow("Cache-Control", c.cacheControl ? "Present" : "Missing", !!c.cacheControl, c.cacheControl || ""));
+  cacheRows.push(siteCheckRow("Content-Encoding", c.contentEncoding ? "Present" : "Missing", !!c.contentEncoding, c.contentEncoding || ""));
+  siteChecksEl.appendChild(siteCheckGroup("Caching & compression", cacheRows));
+
+  // Site files
+  const fileRows = [];
+  fileRows.push(siteCheckRow("sitemap.xml", data.sitemap && data.sitemap.present ? "Present" : "Missing", !!(data.sitemap && data.sitemap.present), data.sitemap && data.sitemap.url ? data.sitemap.url : ""));
+  fileRows.push(siteCheckRow("Favicon", data.favicon && data.favicon.present ? "Present" : "Missing", !!(data.favicon && data.favicon.present), data.favicon && data.favicon.url ? data.favicon.url : ""));
+  fileRows.push(siteCheckRow("robots.txt", data.robots && data.robots.present ? "Present" : "Missing", !!(data.robots && data.robots.present), data.robots && data.robots.url ? data.robots.url : ""));
+  if (data.robots && data.robots.present) {
+    fileRows.push(siteCheckRow("robots.txt blocks page", data.robots.blocksPage ? "Yes" : "No", !data.robots.blocksPage, ""));
+  }
+  siteChecksEl.appendChild(siteCheckGroup("Site files", fileRows));
+
+  // Open Graph
   const og = data.openGraph || {};
-  rows.push({ label: "Open Graph title", value: og.title ? "Present" : "Missing", ok: !!og.title, extra: og.title || "" });
-  rows.push({ label: "Open Graph description", value: og.description ? "Present" : "Missing", ok: !!og.description, extra: og.description || "" });
-  rows.push({ label: "Open Graph image", value: og.image ? "Present" : "Missing", ok: !!og.image, extra: og.image || "" });
+  const ogRows = [];
+  ogRows.push(siteCheckRow("Open Graph title", og.title ? "Present" : "Missing", !!og.title, og.title || ""));
+  ogRows.push(siteCheckRow("Open Graph description", og.description ? "Present" : "Missing", !!og.description, og.description || ""));
+  ogRows.push(siteCheckRow("Open Graph image", og.image ? "Present" : "Missing", !!og.image, og.image || ""));
+  siteChecksEl.appendChild(siteCheckGroup("Open Graph", ogRows));
 
-  if (data.brokenLinks) {
-    const total = data.totalLinks || 0;
-    const checked = data.checkedLinks || 0;
-    const broken = data.brokenLinks.length;
-    rows.push({ label: "Broken links", value: broken === 0 ? "None" : broken + " broken", ok: broken === 0, extra: "Checked " + checked + " of " + total + " links" });
+  // Mixed content
+  if (data.mixedContent) {
+    const mc = data.mixedContent;
+    const mcRows = [];
+    mcRows.push(siteCheckRow("Mixed content items", String(mc.count || 0), (mc.count || 0) === 0, (mc.examples || []).join(", ")));
+    siteChecksEl.appendChild(siteCheckGroup("Mixed content", mcRows));
   }
 
-  rows.forEach((r) => {
-    const div = document.createElement("div");
-    div.className = "site-check " + (r.ok ? "ok" : "fail");
-    div.innerHTML = `<span class="label">${esc(r.label)}</span><span class="value">${esc(r.value)}</span>${r.extra ? `<span class="extra">${esc(r.extra)}</span>` : ""}`;
-    siteChecksEl.appendChild(div);
-  });
+  // Broken links
+  const brokenRows = [];
+  const total = data.totalLinks || 0;
+  const checked = data.checkedLinks || 0;
+  const brokenCount = (data.brokenLinks || []).length;
+  brokenRows.push(siteCheckRow("Broken links", brokenCount === 0 ? "None" : brokenCount + " broken", brokenCount === 0, "Checked " + checked + " of " + total + " links"));
+  siteChecksEl.appendChild(siteCheckGroup("Broken links", brokenRows));
 
   if (data.brokenLinks && data.brokenLinks.length) {
     const wrap = document.createElement("div");
-    wrap.style.marginTop = "10px";
-    const h = document.createElement("p");
-    h.className = "panel-sub";
-    h.textContent = "Broken link details:";
+    wrap.className = "site-check-group";
+    const h = document.createElement("h4");
+    h.textContent = "Broken link details";
     wrap.appendChild(h);
     data.brokenLinks.forEach((b) => {
       const div = document.createElement("div");
@@ -216,13 +309,11 @@ function renderFixes(lhr) {
     cat.auditRefs.forEach((ref) => {
       const a = audits[ref.id];
       if (!a) return;
-      // failed audit: score not null and < 1, and not manual/informative
       if (a.score === null || a.score === undefined) return;
       if (a.scoreDisplayMode === "informative") return;
       if (a.score >= 1) return;
       failed.push({ id: ref.id, audit: a, weight: ref.weight || 0 });
     });
-    // most serious first: lower score first, then weight desc
     failed.sort((x, y) => (x.audit.score - y.audit.score) || (y.weight - x.weight));
     if (failed.length) failedByCat[key] = { title: cat.title, failed };
   });
@@ -237,7 +328,6 @@ function renderFixes(lhr) {
       const a = f.audit;
       const item = document.createElement("details");
       item.className = "fix-item";
-      item.open = false;
       const title = a.title || f.id;
       const scorePct = a.score == null ? "" : Math.round(a.score * 100);
       const plain = plainLanguageFix(f.id, a);
@@ -248,11 +338,11 @@ function renderFixes(lhr) {
           <p class="fix-desc">${esc(a.description || "")}</p>
           <p class="fix-plain"><strong>Fix:</strong> ${esc(plain)}</p>
           <div class="fix-actions">
-            <button type="button" class="copy-prompt">Copy fix prompt</button>
+            <button type="button" class="copy-prompt-btn">Copy fix prompt</button>
           </div>
         </div>
       `;
-      const btn = item.querySelector(".copy-prompt");
+      const btn = item.querySelector(".copy-prompt-btn");
       btn.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(prompt);
@@ -282,13 +372,11 @@ function plainLanguageFix(id, audit) {
     "interactive": "Make the page interactive sooner by reducing JavaScript execution.",
   };
   if (map[id]) return map[id] + dv;
-  // generic
   if (audit.description) {
-    // strip HTML tags
     const text = String(audit.description).replace(/<[^>]*>/g, "").trim();
     return "Address this issue: " + text.slice(0, 180) + (text.length > 180 ? "…" : "");
   }
-  return "Review and fix this audit item.";
+  return "Review and fix this issue.";
 }
 
 function buildFixPrompt(id, audit, url) {
@@ -319,16 +407,16 @@ function renderPsi(data, url) {
   const avg = Math.round((scores.performance + scores.accessibility + scores["best-practices"] + scores.seo) / 4);
 
   overallScoreEl.textContent = avg;
-  scoreCircle.className = "score-circle " + scoreClass(avg);
+  setRing(avg);
   scoreSummary.textContent = "Overall score " + avg + " / 100";
   scoreUrl.textContent = (data.id || url);
 
-  // cards
   document.querySelectorAll(".score-card").forEach((card) => {
     const key = card.getAttribute("data-cat");
     const n = scores[key];
     card.querySelector(".card-num").textContent = n;
-    card.className = "score-card " + scoreClass(n);
+    card.classList.remove("green", "yellow", "red");
+    card.classList.add(scoreClass(n));
     const status = card.querySelector(".card-status");
     status.textContent = n >= 90 ? "Good" : n >= 50 ? "Needs work" : "Poor";
   });
@@ -366,7 +454,6 @@ form.addEventListener("submit", async (e) => {
     .then((d) => { siteData = d; })
     .catch((err) => { siteErr = err; });
 
-  // progress updates
   let progressVal = 10;
   const ticker = setInterval(() => {
     progressVal = Math.min(progressVal + 5, 90);
@@ -377,43 +464,35 @@ form.addEventListener("submit", async (e) => {
   clearInterval(ticker);
   setProgress(100, "Done");
 
-  // render site checks if available
   if (siteData) renderSiteChecks(siteData);
   else siteChecksEl.innerHTML = `<p class="panel-sub">Site check failed: ${esc(siteErr ? siteErr.message : "unknown error")}</p>`;
 
-  // render PSI if available
   if (psiData) {
     try { renderPsi(psiData, url); }
     catch (err) { psiErr = err; }
   }
 
   if (!psiData && psiErr) {
-    // show psi error but still show site checks
     const msg = psiErr.message || "PageSpeed check failed.";
-    // append to fix list area
     fixListEl.innerHTML = `<p class="panel-sub">${esc(msg)}</p>`;
     metricsEl.innerHTML = "";
     overallScoreEl.textContent = "—";
-    scoreCircle.className = "score-circle";
+    setRing(0);
     scoreSummary.textContent = "PageSpeed unavailable";
     scoreUrl.textContent = url;
     document.querySelectorAll(".score-card").forEach((c) => {
       c.querySelector(".card-num").textContent = "—";
-      c.className = "score-card";
+      c.classList.remove("green", "yellow", "red");
       c.querySelector(".card-status").textContent = "";
     });
   }
 
-  // combined error reporting
   const errors = [];
   if (psiErr) errors.push("PageSpeed: " + (psiErr.message || "failed"));
   if (siteErr) errors.push("Site check: " + (siteErr.message || "failed"));
   if (errors.length === 2) {
     showError(errors.join(" | "));
   } else if (errors.length === 1) {
-    // partial failure: show as note, not blocking
-    // already rendered the other; show small note in error box? Use progress text area instead.
-    // Show a non-blocking notice
     const note = document.createElement("div");
     note.className = "error-box";
     note.style.background = "var(--accent-soft)";
