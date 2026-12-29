@@ -1,7 +1,208 @@
-LyogPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiAgIENvbXBvc2lvIGNvbm5lY3QgKFBhc3MgNikKICAgPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09ICovCmNvbnN0IENPTVBPU0lPX1VTRVJfS0VZID0gInBwX2NvbXBvc2lvX3VzZXJfaWQiOwpmdW5jdGlvbiBnZXRDb21wb3Npb1VzZXJJZCgpIHsKICB0cnkgewogICAgbGV0IGlkID0gbG9jYWxTdG9yYWdlLmdldEl0ZW0oQ09NUE9TSU9fVVNFUl9LRVkpOwogICAgaWYgKCFpZCkgewogICAgICBpZCA9IChjcnlwdG8gJiYgY3J5cHRvLnJhbmRvbVVVSUQpID8gY3J5cHRvLnJhbmRvbVVVSUQoKSA6ICgidV8iICsgTWF0aC5yYW5kb20oKS50b1N0cmluZygzNikuc2xpY2UoMikgKyBEYXRlLm5vdygpKTsKICAgICAgbG9jYWxTdG9yYWdlLnNldEl0ZW0oQ09NUE9TSU9fVVNFUl9LRVksIGlkKTsKICAgIH0KICAgIHJldHVybiBpZDsKICB9IGNhdGNoIChlKSB7CiAgICByZXR1cm4gInVfIiArIE1hdGgucmFuZG9tKCkudG9TdHJpbmcoMzYpLnNsaWNlKDIpOwogIH0KfQoKY29uc3QgY29ubmVjdENhcmRFbCA9ICQoIiNjb25uZWN0Q2FyZCIpOwpjb25zdCBnc2NDYXJkRWwgPSAkKCIjZ3NjQ2FyZCIpOwpjb25zdCBnYUNhcmRFbCA9ICQoIiNnYUNhcmQiKTsKCmNvbnN0IENPTVBPU0lPX1RPT0xLSVRTID0gWwogIHsga2V5OiAiZ3NjIiwgc2x1ZzogIkdPT0dMRV9TRUFSQ0hfQ09OU09MRSIsIG5hbWU6ICJHb29nbGUgU2VhcmNoIENvbnNvbGUiLCBzY29wZXM6ICJTZWFyY2ggQW5hbHl0aWNzIHJlYWQgb25seSIgfSwKICB7IGtleTogImdhIiwgc2x1ZzogIkdPT0dMRV9BTkFMWVRJQ1MiLCBuYW1lOiAiR29vZ2xlIEFuYWx5dGljcyAoR0E0KSIsIHNjb3BlczogIkdBNCByZWFkIG9ubHkiIH0sCiAgeyBrZXk6ICJnaXRodWIiLCBzbHVnOiAiR0lUSFVCIiwgbmFtZTogIkdpdEh1YiIsIHNjb3BlczogIlJlcG8gcmVhZCIgfSwKXTsKCmxldCBjb25uZWN0U3RhdHVzID0ge307IC8vIHNsdWcgLT4gc3RhdHVzIG9iamVjdAoKYXN5bmMgZnVuY3Rpb24gZmV0Y2hDb25uZWN0U3RhdHVzKHNsdWcpIHsKICBjb25zdCB1aWQgPSBnZXRDb21wb3Npb1VzZXJJZCgpOwogIGNvbnN0IHJlcyA9IGF3YWl0IGZldGNoKCIvYXBpL2Nvbm5lY3Qtc3RhdHVzP3Rvb2xraXQ9IiArIGVuY29kZVVSSUNvbXBvbmVudChzbHVnKSArICImdXNlcl9pZD0iICsgZW5jb2RlVVJJQ29tcG9uZW50KHVpZCkpOwogIGNvbnN0IGRhdGEgPSBhd2FpdCByZXMuanNvbigpOwogIGlmICghcmVzLm9rKSB0aHJvdyBuZXcgRXJyb3IoZGF0YS5lcnJvciB8
-fCAiU3RhdHVzIGNoZWNrIGZhaWxlZCIpOwogIHJldHVybiBkYXRhOwp9CgpmdW5jdGlvbiBhY2NvdW50U3RvcmFnZUtleShzbHVnKSB7IHJldHVybiAicHBfY29tcG9zaW9fYWNjb3VudF8iICsgc2x1ZzsgfQoKYXN5bmMgZnVuY3Rpb24gcmVmcmVzaENvbm5lY3RTdGF0dXMoc2x1ZykgewogIHRyeSB7CiAgICBjb25zdCBzID0gYXdhaXQgZmV0Y2hDb25uZWN0U3RhdHVzKHNsdWcpOwogICAgY29ubmVjdFN0YXR1c1tzbHVnXSA9IHM7CiAgICBpZiAocy5jb25uZWN0ZWRfYWNjb3VudF9pZCkgewogICAgICB0cnkgeyBsb2NhbFN0b3JhZ2Uuc2V0SXRlbShhY2NvdW50U3RvcmFnZUtleShzbHVnKSwgcy5jb25uZWN0ZWRfYWNjb3VudF9pZCk7IH0gY2F0Y2ggKGUpIHt9CiAgICB9IGVsc2UgewogICAgICB0cnkgeyBsb2NhbFN0b3JhZ2UucmVtb3ZlSXRlbShhY2NvdW50U3RvcmFnZUtleShzbHVnKSk7IH0gY2F0Y2ggKGUpIHt9CiAgICB9CiAgfSBjYXRjaCAoZSkgewogICAgY29ubmVjdFN0YXR1c1tzbHVnXSA9IHsgY29ubmVjdGVkOiBmYWxzZSwgc3RhdHVzOiAiRVJST1IiLCBlcnJvcjogZS5tZXNzYWdlIH07CiAgfQp9CgpmdW5jdGlvbiByZW5kZXJDb25uZWN0Q2FyZCgpIHsKICBpZiAoIWNvbm5lY3RDYXJkRWwpIHJldHVybjsKICBjb25zdCByb3dzID0gQ09NUE9TSU9fVE9PTEtJVFMubWFwKCh0KSA9PiB7CiAgICBjb25zdCBzID0gY29ubmVjdFN0YXR1c1t0LnNsdWddIHx8IHt9OwogICAgY29uc3QgY29ubmVjdGVkID0gISFzLmNvbm5lY3RlZDsKICAgIGNvbnN0IG5hbWUgPSBzLmFjY291bnRfbmFtZSA/IGVzYyhzLmFjY291bnRfbmFtZSkgOiAiIjsKICAgIGNvbnN0IHN0YXR1c1RleHQgPSBjb25uZWN0ZWQgPyAoIkNvbm5lY3RlZCIgKyAobmFtZSA/ICIgYXMgIiArIG5hbWUgOiAiIikpIDogKHMuc3RhdHVzID09PSAiRVJST1IiID8gKCJFcnJvcjogIiArIGVzYyhzLmVycm9yIHx8ICIiKSkgOiAiTm90IGNvbm5lY3RlZCIpOwogICAgY29uc3QgYnRuID0gY29ubmVjdGVkCiAgICAgID8gYDxidXR0b24gdHlwZT0iYnV0dG9uIiBjbGFzcz0iYnRuLXNlY29uZGFyeSIgZGF0YS1hY3Rpb249ImRpc2Nvbm5lY3QiIGRhdGEtc2x1Zz0iJHtlc2ModC5zbHVnKX0iIGRhdGEtYWNjdD0iJHtlc2Mocy5jb25uZWN0ZWRfYWNjb3VudF9pZCB8fCAiIil9Ij5EaXNjb25uZWN0PC9idXR0b24+YAogICAgICA6IGA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9ImJ0biIgZGF0YS1hY3Rpb249ImNvbm5lY3QiIGRhdGEtc2x1Zz0iJHtlc2ModC5zbHVnKX0iPkNvbm5lY3Q8L2J1dHRvbj5gOwogICAgY29uc3QgcmVmcmVzaCA9IGA8YnV0dG9uIHR5cGU9ImJ1dHRvbiIgY2xhc3M9ImJ0
-bi1zZWNvbmRhcnkiIGRhdGEtYWN0aW9uPSJyZWZyZXNoIiBkYXRhLXNsdWc9IiR7ZXNjKHQuc2x1Zyl9Ij5SZWZyZXNoIHN0YXR1czwvYnV0dG9uPmA7CiAgICByZXR1cm4gYAogICAgICA8ZGl2IGNsYXNzPSJjb25uZWN0LXJvdyIgZGF0YS1zbHVnPSIke2VzYyh0LnNsdWcpfSI+CiAgICAgICAgPGRpdiBjbGFzcz0iY29ubmVjdC1pbmZvIj4KICAgICAgICAgIDxkaXYgY2xhc3M9ImNvbm5lY3QtbmFtZSI+JHtlc2ModC5uYW1lKX08L2Rpdj4KICAgICAgICAgIDxkaXYgY2xhc3M9ImNvbm5lY3Qtc2NvcGVzIj4ke2VzYyh0LnNjb3Blcyl9PC9kaXY+CiAgICAgICAgICA8ZGl2IGNsYXNzPSJjb25uZWN0LXN0YXR1cyAke2Nvbm5lY3RlZCA/ICJvayIgOiAibmEifSI+JHtzdGF0dXNUZXh0fTwvZGl2PgogICAgICAgIDwvZGl2PgogICAgICAgIDxkaXYgY2xhc3M9ImNvbm5lY3QtYWN0aW9ucyI+JHtidG59ICR7cmVmcmVzaH08L2Rpdj4KICAgICAgPC9kaXY+CiAgICBgOwogIH0pLmpvaW4oIiIpOwogIGNvbm5lY3RDYXJkRWwuaW5uZXJIVE1MID0gYDxkaXYgY2xhc3M9ImNvbm5lY3QtbGlzdCI+JHtyb3dzfTwvZGl2PjxwIGNsYXNzPSJwYW5lbC1zdWIiIHN0eWxlPSJtYXJnaW4tdG9wOjEwcHg7Ij5Zb3VyIGJyb3dzZXIgaWQ6IDxjb2RlPiR7ZXNjKGdldENvbXBvc2lvVXNlcklkKCkpfTwvY29kZT4uIENvbm5lY3Rpb25zIGFyZSB0aWVkIHRvIHRoaXMgYnJvd3Nlci4gTm8gcG9sbGluZzsgY2xpY2sgUmVmcmVzaCBzdGF0dXMgYWZ0ZXIgYXBwcm92aW5nLjwvcD5gOwoKICBjb25uZWN0Q2FyZEVsLnF1ZXJ5U2VsZWN0b3JBbGwoIltkYXRhLWFjdGlvbj0nY29ubmVjdCddIikuZm9yRWFjaCgoYikgPT4gewogICAgYi5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsIGFzeW5jICgpID0+IHsKICAgICAgY29uc3Qgc2x1ZyA9IGIuZ2V0QXR0cmlidXRlKCJkYXRhLXNsdWciKTsKICAgICAgYi5kaXNhYmxlZCA9IHRydWU7CiAgICAgIGIudGV4dENvbnRlbnQgPSAiT3BlbmluZ+KApiI7CiAgICAgIHRyeSB7CiAgICAgICAgY29uc3QgdWlkID0gZ2V0Q29tcG9zaW9Vc2VySWQoKTsKICAgICAgICBjb25zdCByZXMgPSBhd2FpdCBmZXRjaCgiL2FwaS9jb25uZWN0P3Rvb2xraXQ9IiArIGVuY29kZVVSSUNvbXBvbmVudChzbHVnKSArICImdXNlcl9pZD0iICsgZW5jb2RlVVJJQ29tcG9uZW50KHVpZCkpOwogICAgICAgIGNvbnN0IGRhdGEgPSBhd2FpdCByZXMuanNvbigpOwogICAgICAgIGlmICghcmVzLm9rKSB0aHJvdyBuZXcgRXJyb3IoZGF0YS5lcnJvciB8fCAiQ29ubmVjdCBmYWlsZWQiKTsKICAgICAgICB3aW5kb3cub3BlbihkYXRhLnJlZGlyZWN0X3VybCwgIl9ibGFuayIsICJub29w
-ZW5lciIpOwogICAgICAgIGNvbnN0IHJvdyA9IGNvbm5lY3RDYXJkRWwucXVlcnlTZWxlY3RvcihgLmNvbm5lY3Qtcm93W2RhdGEtc2x1Zz0iJHtzbHVnfSJdIC5jb25uZWN0LXN0YXR1c2ApOwogICAgICAgIGlmIChyb3cpIHJvdy50ZXh0Q29udGVudCA9ICJXYWl0aW5nIGZvciBhcHByb3ZhbCBpbiB0aGUgbmV3IHRhYi4gQXBwcm92ZSwgdGhlbiBjbGljayBSZWZyZXNoIHN0YXR1cy4iOwogICAgICB9IGNhdGNoIChlKSB7CiAgICAgICAgYWxlcnQoZS5tZXNzYWdlIHx8ICJDb25uZWN0IGZhaWxlZCIpOwogICAgICB9IGZpbmFsbHkgewogICAgICAgIGIuZGlzYWJsZWQgPSBmYWxzZTsKICAgICAgICBiLnRleHRDb250ZW50ID0gIkNvbm5lY3QiOwogICAgICB9CiAgICB9KTsKICB9KTsKICBjb25uZWN0Q2FyZEVsLnF1ZXJ5U2VsZWN0b3JBbGwoIltkYXRhLWFjdGlvbj0nZGlzY29ubmVjdCddIikuZm9yRWFjaCgoYikgPT4gewogICAgYi5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsIGFzeW5jICgpID0+IHsKICAgICAgY29uc3QgYWNjdCA9IGIuZ2V0QXR0cmlidXRlKCJkYXRhLWFjY3QiKTsKICAgICAgaWYgKCFhY2N0KSByZXR1cm47CiAgICAgIGIuZGlzYWJsZWQgPSB0cnVlOwogICAgICB0cnkgewogICAgICAgIGNvbnN0IHJlcyA9IGF3YWl0IGZldGNoKCIvYXBpL2Rpc2Nvbm5lY3Q/Y29ubmVjdGVkX2FjY291bnRfaWQ9IiArIGVuY29kZVVSSUNvbXBvbmVudChhY2N0KSk7CiAgICAgICAgY29uc3QgZGF0YSA9IGF3YWl0IHJlcy5qc29uKCk7CiAgICAgICAgaWYgKCFyZXMub2spIHRocm93IG5ldyBFcnJvcihkYXRhLmVycm9yIHx8ICJEaXNjb25uZWN0IGZhaWxlZCIpOwogICAgICAgIGF3YWl0IHJlZnJlc2hDb25uZWN0U3RhdHVzKGIuZ2V0QXR0cmlidXRlKCJkYXRhLXNsdWciKSk7CiAgICAgICAgcmVuZGVyQ29ubmVjdENhcmQoKTsKICAgICAgICByZW5kZXJHc2NDYXJkKCk7CiAgICAgICAgcmVuZGVyR2FDYXJkKCk7CiAgICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgICBhbGVydChlLm1lc3NhZ2UgfHwgIkRpc2Nvbm5lY3QgZmFpbGVkIik7CiAgICAgIH0gZmluYWxseSB7CiAgICAgICAgYi5kaXNhYmxlZCA9IGZhbHNlOwogICAgICB9CiAgICB9KTsKICB9KTsKICBjb25uZWN0Q2FyZEVsLnF1ZXJ5U2VsZWN0b3JBbGwoIltkYXRhLWFjdGlvbj0ncmVmcmVzaCddIikuZm9yRWFjaCgoYikgPT4gewogICAgYi5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsIGFzeW5jICgpID0+IHsKICAgICAgY29uc3Qgc2x1ZyA9IGIuZ2V0QXR0cmlidXRlKCJkYXRhLXNsdWciKTsKICAgICAgYi5kaXNhYmxlZCA9IHRydWU7CiAgICAgIHRyeSB7CiAgICAgICAgYXdhaXQgcmVmcmVzaENv
-bm5lY3RTdGF0dXMoc2x1Zyk7CiAgICAgICAgcmVuZGVyQ29ubmVjdENhcmQoKTsKICAgICAgICBpZiAoc2x1ZyA9PT0gIkdPT0dMRV9TRUFSQ0hfQ09OU09MRSIpIHJlbmRlckdzY0NhcmQoKTsKICAgICAgICBpZiAoc2x1ZyA9PT0gIkdPT0dMRV9BTkFMWVRJQ1MiKSByZW5kZXJHYUNhcmQoKTsKICAgICAgICBpZiAoc2x1ZyA9PT0gIkdJVEhVQiIpIHJlbmRlckNvbXBvc2lvR2l0aHViKCk7CiAgICAgIH0gY2F0Y2ggKGUpIHt9CiAgICAgIGZpbmFsbHkgeyBiLmRpc2FibGVkID0gZmFsc2U7IH0KICAgIH0pOwogIH0pOwp9Cgphc3luYyBmdW5jdGlvbiBpbml0Q29ubmVjdENhcmQoKSB7CiAgZm9yIChjb25zdCB0IG9mIENPTVBPU0lPX1RPT0xLSVRTKSBhd2FpdCByZWZyZXNoQ29ubmVjdFN0YXR1cyh0LnNsdWcpOwogIHJlbmRlckNvbm5lY3RDYXJkKCk7Cn0KCi8qID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQogICBHb29nbGUgdmlzaWJpbGl0eSAoU2VhcmNoIENvbnNvbGUpCiAgID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PSAqLwphc3luYyBmdW5jdGlvbiBsb2FkU2NTaXRlcygpIHsKICBjb25zdCB1aWQgPSBnZXRDb21wb3Npb1VzZXJJZCgpOwogIGNvbnN0IHJlcyA9IGF3YWl0IGZldGNoKCIvYXBpL3NjLXNpdGVzP3VzZXJfaWQ9IiArIGVuY29kZVVSSUNvbXBvbmVudCh1aWQpKTsKICBjb25zdCBkYXRhID0gYXdhaXQgcmVzLmpzb24oKTsKICBpZiAoIXJlcy5vaykgdGhyb3cgbmV3IEVycm9yKGRhdGEuZXJyb3IgfHwgIkNvdWxkIG5vdCBsb2FkIHNpdGVzIik7CiAgcmV0dXJuIGRhdGEuc2l0ZXMgfHwgW107Cn0KCmFzeW5jIGZ1bmN0aW9uIGxvYWRTY0FuYWx5dGljcyhzaXRlKSB7CiAgY29uc3QgdWlkID0gZ2V0Q29tcG9zaW9Vc2VySWQoKTsKICBjb25zdCByZXMgPSBhd2FpdCBmZXRjaCgiL2FwaS9zYy1hbmFseXRpY3M/dXNlcl9pZD0iICsgZW5jb2RlVVJJQ29tcG9uZW50KHVpZCkgKyAiJnNpdGU9IiArIGVuY29kZVVSSUNvbXBvbmVudChzaXRlKSk7CiAgY29uc3QgZGF0YSA9IGF3YWl0IHJlcy5qc29uKCk7CiAgaWYgKCFyZXMub2spIHRocm93IG5ldyBFcnJvcihkYXRhLmVycm9yIHx8ICJDb3VsZCBub3QgbG9hZCBhbmFseXRpY3MiKTsKICByZXR1cm4gZGF0YTsKfQoKZnVuY3Rpb24gcmVuZGVyR3NjQ2FyZCgpIHsKICBpZiAoIWdzY0NhcmRFbCkgcmV0dXJuOwogIGNvbnN0IHMgPSBjb25uZWN0U3RhdHVzWyJHT09HTEVfU0VBUkNIX0NPTlNPTEUiXSB8fCB7fTsKICBpZiAoIXMuY29ubmVjdGVkKSB7CiAgICBnc2NDYXJkRWwuaW5uZXJIVE1MID0gYDxwIGNsYXNzPSJwYW5lbC1zdWIiPkNvbm5lY3QgR29vZ2xlIFNlYXJjaCBDb25zb2xlIGluIHRoZSBjYXJkIGFib3ZlIHRvIHNlZSByZWFsIHNlYXJjaCBkYXRhLjwvcD5gOwogICAgcmV0dXJuOwogIH0KICBnc2NDYXJkRWwuaW5uZXJIVE1MID0gYDxwIGNsYXNzPSJwYW5lbC1zdWIiPkxvYWRpbmcgdmVyaWZpZWQgc2l0ZXPigKY8L3A+YDsKICBsb2FkU2NTaXRlcygpLnRoZW4oKHNpdGVzKSA9PiB7CiAgICBpZiAoIXNpdGVzLmxlbmd0aCkgewogICAgICBnc2NDYXJkRWwuaW5uZXJIVE1MID0gYDxwIGNsYXNzPSJwYW5lbC1zdWIiPk5vIHZlcmlmaWVkIHNpdGVzIGZvdW5kIGluIHlvdXIgU2VhcmNoIENvbnNvbGUgYWNjb3VudC48L3A+YDsKICAgICAgcmV0dXJuOwogICAgfQogICAgY29uc3Qgb3B0cyA9IHNpdGVzLm1hcCgocykgPT4gYDxvcHRpb24gdmFsdWU9IiR7ZXNjKHMuc2l0ZVVybCl9Ij4ke2VzYyhzLnNpdGVVcmwpfSAoJHtlc2Mocy5wZXJtaXNzaW9uTGV2ZWwgfHwgIiIpfSk8L29wdGlvbj5gKS5qb2luKCIiKTsKICAgIGdzY0NhcmRFbC5pbm5lckhUTUwgPSBgCiAgICAgIDxkaXYgY2xhc3M9InJvdyI+CiAgICAgICAgPHNlbGVjdCBpZD0iZ3NjU2l0ZSI+JHtvcHRzfTwvc2VsZWN0PgogICAgICAgIDxidXR0b24gY2xhc3M9ImJ0biIgaWQ9ImdzY0xvYWRCdG4iPkxvYWQgMjgtZGF5IGRhdGE8L2J1dHRvbj4KICAgICAgPC9kaXY+CiAgICAgIDxkaXYgaWQ9ImdzY1Jlc3VsdCIgc3R5bGU9Im1hcmdpbi10b3A6MTJweDsiPjwvZGl2PgogICAgYDsKICAgICQoIiNnc2NMb2FkQnRuIikuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCBhc3luYyAoKSA9PiB7CiAgICAgIGNvbnN0IHNpdGUgPSAkKCIjZ3NjU2l0ZSIpLnZhbHVlOwogICAgICBjb25zdCBvdXQgPSAkKCIjZ3NjUmVzdWx0Iik7CiAgICAgIG91dC5pbm5lckhUTUwgPSBgPHAgY2xhc3M9InBhbmVsLXN1YiI+TG9hZGluZ+KApjwvcD5gOwogICAgICB0cnkgewogICAgICAgIGNvbnN0IGQgPSBhd2FpdCBsb2FkU2NBbmFseXRpY3Moc2l0ZSk7CiAgICAgICAgY29uc3QgdCA9IGQudG90YWxzIHx8IHt9OwogICAgICAgIGNvbnN0IHFSb3dzID0gKGQudG9wUXVlcmllcyB8fCBbXSkubWFwKChxKSA9PiBgPHRyPjx0ZD4ke2VzYyhxLnF1ZXJ5KX08L3RkPjx0ZD4ke2VzYyhxLmNsaWNrcyl9PC90ZD48dGQ+JHtlc2MocS5pbXByZXNzaW9ucyl9PC90ZD48dGQ+JHtlc2MoTnVtYmVyKHEucG9zaXRpb24pLnRvRml4ZWQoMSkpfTwvdGQ+PC90cj5gKS5qb2luKCIiKTsKICAgICAgICBjb25zdCBwUm93cyA9IChkLnRvcFBhZ2VzIHx8IFtdKS5tYXAoKHApID0+IGA8dHI+PHRkPiR7ZXNjKHAucGFnZSl9
-PC90ZD48dGQ+JHtlc2MocC5jbGlja3MpfTwvdGQ+PHRkPiR7ZXNjKHAuaW1wcmVzc2lvbnMpfTwvdGQ+PHRkPiR7ZXNjKE51bWJlcihwLnBvc2l0aW9uKS50b0ZpeGVkKDEpKX08L3RkPjwvdHI+YCkuam9pbigiIik7CiAgICAgICAgb3V0LmlubmVySFRNTCA9IGAKICAgICAgICAgIDxkaXYgY2xhc3M9InBhZ2VzLWNvdW50LXJvdyI+CiAgICAgICAgICAgIDxkaXYgY2xhc3M9InBhZ2VzLWNvdW50LW51bSI+JHtlc2MoU3RyaW5nKHQuY2xpY2tzIHx8IDApKX08L2Rpdj4KICAgICAgICAgICAgPGRpdiBjbGFzcz0icGFnZXMtY291bnQtc3ViIj5jbGlja3MgwrcgJHtlc2MoU3RyaW5nKHQuaW1wcmVzc2lvbnMgfHwgMCkpfSBpbXByZXNzaW9ucyDCtyBhdmcgcG9zaXRpb24gJHtlc2MoTnVtYmVyKHQucG9zaXRpb24gfHwgMCkudG9GaXhlZCgxKSl9IMK3ICR7ZXNjKFN0cmluZyhkLnBhZ2VzV2l0aEltcHJlc3Npb25zIHx8IDApKX0gcGFnZXMgd2l0aCBpbXByZXNzaW9uczwvZGl2PgogICAgICAgICAgPC9kaXY+CiAgICAgICAgICA8cCBjbGFzcz0icGFuZWwtc3ViIj5SZWFsIFNlYXJjaCBDb25zb2xlIGRhdGEsICR7ZXNjKGQucmFuZ2Uuc3RhcnQpfSB0byAke2VzYyhkLnJhbmdlLmVuZCl9LjwvcD4KICAgICAgICAgIDxoNCBzdHlsZT0ibWFyZ2luLXRvcDoxMHB4OyI+VG9wIHF1ZXJpZXM8L2g0PgogICAgICAgICAgPHRhYmxlIGNsYXNzPSJtaW5pLXRhYmxlIj48dGhlYWQ+PHRyPjx0aD5RdWVyeTwvdGg+PHRoPkNsaWNrczwvdGg+PHRoPkltcHJlc3Npb25zPC90aD48dGg+UG9zaXRpb248L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+JHtxUm93cyB8fCAiPHRyPjx0ZCBjb2xzcGFuPTQ+Tm9uZTwvdGQ+PC90cj4ifTwvdGJvZHk+PC90YWJsZT4KICAgICAgICAgIDxoNCBzdHlsZT0ibWFyZ2luLXRvcDoxMHB4OyI+VG9wIHBhZ2VzPC9oND4KICAgICAgICAgIDx0YWJsZSBjbGFzcz0ibWluaS10YWJsZSI+PHRoZWFkPjx0cj48dGg+UGFnZTwvdGg+PHRoPkNsaWNrczwvdGg+PHRoPkltcHJlc3Npb25zPC90aD48dGg+UG9zaXRpb248L3RoPjwvdHI+PC90aGVhZD48dGJvZHk+JHtwUm93cyB8fCAiPHRyPjx0ZCBjb2xzcGFuPTQ+Tm9uZTwvdGQ+PC90cj4ifTwvdGJvZHk+PC90YWJsZT4KICAgICAgICBgOwogICAgICB9IGNhdGNoIChlKSB7CiAgICAgICAgb3V0LmlubmVySFRNTCA9IGA8cCBjbGFzcz0icGFuZWwtc3ViIj5FcnJvcjogJHtlc2MoZS5tZXNzYWdlKX08L3A+YDsKICAgICAgfQogICAgfSk7CiAgfSkuY2F0Y2goKGUpID0+IHsKICAgIGdzY0NhcmRFbC5pbm5lckhUTUwgPSBgPHAgY2xhc3M9InBhbmVsLXN1YiI+RXJyb3I6ICR7ZXNjKGUubWVzc2FnZSl9PC9wPmA7CiAg
-fSk7Cn0KCg==
+/* ============================================================
+   Composio connect (Pass 6)
+   ============================================================ */
+const COMPOSIO_USER_KEY = "pp_composio_user_id";
+function getComposioUserId() {
+  try {
+    let id = localStorage.getItem(COMPOSIO_USER_KEY);
+    if (!id) {
+      id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ("u_" + Math.random().toString(36).slice(2) + Date.now());
+      localStorage.setItem(COMPOSIO_USER_KEY, id);
+    }
+    return id;
+  } catch (e) {
+    return "u_" + Math.random().toString(36).slice(2);
+  }
+}
+
+const connectCardEl = $("#connectCard");
+const gscCardEl = $("#gscCard");
+const gaCardEl = $("#gaCard");
+
+const COMPOSIO_TOOLKITS = [
+  { key: "gsc", slug: "GOOGLE_SEARCH_CONSOLE", name: "Google Search Console", scopes: "Search Analytics read only" },
+  { key: "ga", slug: "GOOGLE_ANALYTICS", name: "Google Analytics (GA4)", scopes: "GA4 read only" },
+  { key: "github", slug: "GITHUB", name: "GitHub", scopes: "Repo read" },
+];
+
+let connectStatus = {}; // slug -> status object
+
+async function fetchConnectStatus(slug) {
+  const uid = getComposioUserId();
+  const res = await fetch("/api/connect-status?toolkit=" + encodeURIComponent(slug) + "&user_id=" + encodeURIComponent(uid));
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Status check failed");
+  return data;
+}
+
+function accountStorageKey(slug) { return "pp_composio_account_" + slug; }
+
+async function refreshConnectStatus(slug) {
+  try {
+    const s = await fetchConnectStatus(slug);
+    connectStatus[slug] = s;
+    if (s.connected_account_id) {
+      try { localStorage.setItem(accountStorageKey(slug), s.connected_account_id); } catch (e) {}
+    } else {
+      try { localStorage.removeItem(accountStorageKey(slug)); } catch (e) {}
+    }
+  } catch (e) {
+    connectStatus[slug] = { connected: false, status: "ERROR", error: e.message };
+  }
+}
+
+function renderConnectCard() {
+  if (!connectCardEl) return;
+  const rows = COMPOSIO_TOOLKITS.map((t) => {
+    const s = connectStatus[t.slug] || {};
+    const connected = !!s.connected;
+    const name = s.account_name ? esc(s.account_name) : "";
+    const statusText = connected ? ("Connected" + (name ? " as " + name : "")) : (s.status === "ERROR" ? ("Error: " + esc(s.error || "")) : "Not connected");
+    const btn = connected
+      ? `<button type="button" class="btn-secondary" data-action="disconnect" data-slug="${esc(t.slug)}" data-acct="${esc(s.connected_account_id || "")}">Disconnect</button>`
+      : `<button type="button" class="btn" data-action="connect" data-slug="${esc(t.slug)}">Connect</button>`;
+    const refresh = `<button type="button" class="btn-secondary" data-action="refresh" data-slug="${esc(t.slug)}">Refresh status</button>`;
+    return `
+      <div class="connect-row" data-slug="${esc(t.slug)}">
+        <div class="connect-info">
+          <div class="connect-name">${esc(t.name)}</div>
+          <div class="connect-scopes">${esc(t.scopes)}</div>
+          <div class="connect-status ${connected ? "ok" : "na"}">${statusText}</div>
+        </div>
+        <div class="connect-actions">${btn} ${refresh}</div>
+      </div>
+    `;
+  }).join("");
+  connectCardEl.innerHTML = `<div class="connect-list">${rows}</div><p class="panel-sub" style="margin-top:10px;">Your browser id: <code>${esc(getComposioUserId())}</code>. Connections are tied to this browser. No polling; click Refresh status after approving.</p>`;
+
+  connectCardEl.querySelectorAll("[data-action='connect']").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const slug = b.getAttribute("data-slug");
+      b.disabled = true;
+      b.textContent = "Opening…";
+      try {
+        const uid = getComposioUserId();
+        const res = await fetch("/api/connect?toolkit=" + encodeURIComponent(slug) + "&user_id=" + encodeURIComponent(uid));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Connect failed");
+        window.open(data.redirect_url, "_blank", "noopener");
+        const row = connectCardEl.querySelector(`.connect-row[data-slug="${slug}"] .connect-status`);
+        if (row) row.textContent = "Waiting for approval in the new tab. Approve, then click Refresh status.";
+      } catch (e) {
+        alert(e.message || "Connect failed");
+      } finally {
+        b.disabled = false;
+        b.textContent = "Connect";
+      }
+    });
+  });
+  connectCardEl.querySelectorAll("[data-action='disconnect']").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const acct = b.getAttribute("data-acct");
+      if (!acct) return;
+      b.disabled = true;
+      try {
+        const res = await fetch("/api/disconnect?connected_account_id=" + encodeURIComponent(acct));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Disconnect failed");
+        await refreshConnectStatus(b.getAttribute("data-slug"));
+        renderConnectCard();
+        renderGscCard();
+        renderGaCard();
+      } catch (e) {
+        alert(e.message || "Disconnect failed");
+      } finally {
+        b.disabled = false;
+      }
+    });
+  });
+  connectCardEl.querySelectorAll("[data-action='refresh']").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const slug = b.getAttribute("data-slug");
+      b.disabled = true;
+      try {
+        await refreshConnectStatus(slug);
+        renderConnectCard();
+        if (slug === "GOOGLE_SEARCH_CONSOLE") renderGscCard();
+        if (slug === "GOOGLE_ANALYTICS") renderGaCard();
+        if (slug === "GITHUB") renderComposioGithub();
+      } catch (e) {}
+      finally { b.disabled = false; }
+    });
+  });
+}
+
+async function initConnectCard() {
+  for (const t of COMPOSIO_TOOLKITS) await refreshConnectStatus(t.slug);
+  renderConnectCard();
+}
+
+/* ============================================================
+   Google visibility (Search Console)
+   ============================================================ */
+async function loadScSites() {
+  const uid = getComposioUserId();
+  const res = await fetch("/api/sc-sites?user_id=" + encodeURIComponent(uid));
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Could not load sites");
+  return data.sites || [];
+}
+
+async function loadScAnalytics(site) {
+  const uid = getComposioUserId();
+  const res = await fetch("/api/sc-analytics?user_id=" + encodeURIComponent(uid) + "&site=" + encodeURIComponent(site));
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Could not load analytics");
+  return data;
+}
+
+function renderGscCard() {
+  if (!gscCardEl) return;
+  const s = connectStatus["GOOGLE_SEARCH_CONSOLE"] || {};
+  if (!s.connected) {
+    gscCardEl.innerHTML = `<p class="panel-sub">Connect Google Search Console in the card above to see real search data.</p>`;
+    return;
+  }
+  gscCardEl.innerHTML = `<p class="panel-sub">Loading verified sites…</p>`;
+  loadScSites().then((sites) => {
+    if (!sites.length) {
+      gscCardEl.innerHTML = `<p class="panel-sub">No verified sites found in your Search Console account.</p>`;
+      return;
+    }
+    const opts = sites.map((s) => `<option value="${esc(s.siteUrl)}">${esc(s.siteUrl)} (${esc(s.permissionLevel || "")})</option>`).join("");
+    gscCardEl.innerHTML = `
+      <div class="row">
+        <select id="gscSite">${opts}</select>
+        <button class="btn" id="gscLoadBtn">Load 28-day data</button>
+      </div>
+      <div id="gscResult" style="margin-top:12px;"></div>
+    `;
+    $("#gscLoadBtn").addEventListener("click", async () => {
+      const site = $("#gscSite").value;
+      const out = $("#gscResult");
+      out.innerHTML = `<p class="panel-sub">Loading…</p>`;
+      try {
+        const d = await loadScAnalytics(site);
+        const t = d.totals || {};
+        const qRows = (d.topQueries || []).map((q) => `<tr><td>${esc(q.query)}</td><td>${esc(q.clicks)}</td><td>${esc(q.impressions)}</td><td>${esc(Number(q.position).toFixed(1))}</td></tr>`).join("");
+        const pRows = (d.topPages || []).map((p) => `<tr><td>${esc(p.page)}</td><td>${esc(p.clicks)}</td><td>${esc(p.impressions)}</td><td>${esc(Number(p.position).toFixed(1))}</td></tr>`).join("");
+        out.innerHTML = `
+          <div class="pages-count-row">
+            <div class="pages-count-num">${esc(String(t.clicks || 0))}</div>
+            <div class="pages-count-sub">clicks · ${esc(String(t.impressions || 0))} impressions · avg position ${esc(Number(t.position || 0).toFixed(1))} · ${esc(String(d.pagesWithImpressions || 0))} pages with impressions</div>
+          </div>
+          <p class="panel-sub">Real Search Console data, ${esc(d.range.start)} to ${esc(d.range.end)}.</p>
+          <h4 style="margin-top:10px;">Top queries</h4>
+          <table class="mini-table"><thead><tr><th>Query</th><th>Clicks</th><th>Impressions</th><th>Position</th></tr></thead><tbody>${qRows || "<tr><td colspan=4>None</td></tr>"}</tbody></table>
+          <h4 style="margin-top:10px;">Top pages</h4>
+          <table class="mini-table"><thead><tr><th>Page</th><th>Clicks</th><th>Impressions</th><th>Position</th></tr></thead><tbody>${pRows || "<tr><td colspan=4>None</td></tr>"}</tbody></table>
+        `;
+      } catch (e) {
+        out.innerHTML = `<p class="panel-sub">Error: ${esc(e.message)}</p>`;
+      }
+    });
+  }).catch((e) => {
+    gscCardEl.innerHTML = `<p class="panel-sub">Error: ${esc(e.message)}</p>`;
+  });
+}
+
