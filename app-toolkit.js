@@ -98,7 +98,7 @@
 
   function renderBody() {
     if (!bodyBox) return;
-    if (KIND === "github") { renderGithub(); return; }
+    if (KIND === "gh" || KIND === "github") { renderGithub(); return; }
     var s = status || {};
     if (!s.connected) {
       bodyBox.innerHTML = '<div class="tk-locked"><p>Connect <strong>' + esc(body.getAttribute("data-name") || "") + '</strong> above to load real data for the last 28 days.</p></div>';
