@@ -1,0 +1,40 @@
+/* Narrow-screen overflow fixes. Loaded after style.css. */
+.quick-wins-inner {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.quick-wins-list li,
+.qw-fix {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .quick-wins-inner {
+    padding: 16px;
+  }
+
+  .quick-wins-list {
+    padding-left: 16px;
+  }
+
+  .quick-wins-list li,
+  .qw-fix {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .mini-table,
+  .hero-title,
+  .section-sub,
+  .panel-sub {
+    overflow-wrap: anywhere;
+  }
+
+  .mini-table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+  }
+}
