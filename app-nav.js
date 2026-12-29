@@ -97,8 +97,13 @@
 
   var nav, backdrop, toggle;
 
+  function findTarget(id) {
+    if (id === "manualReview") return document.getElementById("manualReview") || document.querySelector(".manual-review");
+    return document.getElementById(id);
+  }
+
   function goTo(id) {
-    var target = id === "manualReview" ? document.getElementById("manualReview") : document.getElementById(id);
+    var target = findTarget(id);
     if (!isVisible(target)) {
       askForCheck();
       return false;
@@ -245,7 +250,7 @@
     var links = Array.prototype.slice.call(nav.querySelectorAll("a[data-target]"));
     if (!links.length) return;
     var sections = links
-      .map(function (a) { return document.getElementById(a.getAttribute("data-target")); })
+      .map(function (a) { return findTarget(a.getAttribute("data-target")); })
       .filter(isVisible);
     if (!sections.length) {
       links.forEach(function (a) { a.classList.remove("active"); });
@@ -258,7 +263,7 @@
       if (top <= y) current = s;
     });
     links.forEach(function (a) {
-      a.classList.toggle("active", a.getAttribute("data-target") === current.id);
+      a.classList.toggle("active", findTarget(a.getAttribute("data-target")) === current);
     });
   }
 
