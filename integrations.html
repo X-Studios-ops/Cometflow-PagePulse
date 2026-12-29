@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Integrations — Cometflow PagePulse</title>
+  <meta name="description" content="Connect Google Search Console, Google Analytics (GA4) and GitHub to Cometflow PagePulse for real search and traffic data." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="fix-mobile.css" />
+  <link rel="stylesheet" href="integrations.css" />
+</head>
+<body class="int-page">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="int-back" href="index.html" aria-label="Back to the checker">←</a>
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <div class="brand-text">
+          <h1>Cometflow PagePulse</h1>
+          <p class="tagline">Integrations</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+        <span class="toggle-icon" aria-hidden="true">☾</span>
+        <span class="toggle-label">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="int-main">
+    <div class="container">
+      <div class="int-hero">
+        <p class="int-kicker">Integrations</p>
+        <h2>Bring your own data in.</h2>
+        <p class="int-lead">Connect your accounts and see real search, traffic and repository data. Tokens are stored by Composio or in this browser only.</p>
+        <nav class="int-tabs" aria-label="Integration sections">
+          <a href="#connect">Connect accounts</a>
+          <a href="#gsc">Search Console</a>
+          <a href="#ga">Analytics</a>
+          <a href="#github">GitHub</a>
+        </nav>
+      </div>
+
+      <section id="connect" class="int-section">
+        <div class="int-card">
+          <div class="int-card-head">
+            <h3>Connect your accounts</h3>
+            <p>Link Google Search Console, Google Analytics (GA4), or GitHub with one click. Composio stores the tokens; we never see them. A random id is saved in this browser to identify you.</p>
+          </div>
+          <div id="connectCard" class="connect-card"></div>
+        </div>
+      </section>
+
+      <section id="gsc" class="int-section">
+        <div class="int-card">
+          <div class="int-card-head">
+            <h3>Google visibility (Search Console)</h3>
+            <p>Real Search Console data for a verified property. Last 28 days.</p>
+          </div>
+          <div id="gscCard" class="gsc-card"></div>
+        </div>
+      </section>
+
+      <section id="ga" class="int-section">
+        <div class="int-card">
+          <div class="int-card-head">
+            <h3>Traffic and referring sites (Analytics)</h3>
+            <p>Real GA4 data. Last 28 days.</p>
+          </div>
+          <div id="gaCard" class="ga-card"></div>
+        </div>
+      </section>
+
+      <section id="github" class="int-section">
+        <div class="int-card">
+          <div class="int-card-head">
+            <h3>GitHub</h3>
+            <p>Paste a read-only personal access token. It stays in this browser only. Or use the Composio connection above.</p>
+          </div>
+          <div id="githubCard" class="github-card"></div>
+        </div>
+      </section>
+
+      <p class="int-foot"><a href="index.html">← Back to the website checker</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="privacy">Privacy: we do not store your URL or results. Checks run on demand and are not saved.</p>
+      <p class="credit">By Pratyush Ranjan Roul</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app-shared.js"></script>
+  <script src="app-connect-a.js"></script>
+  <script src="app-connect-b.js"></script>
+  <script src="app-github.js"></script>
+  <script src="app-integrations.js"></script>
+</body>
+</html>
