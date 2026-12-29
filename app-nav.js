@@ -1,38 +1,58 @@
-/* Feature menu (Pass 8): one left side menu for every feature and integration. */
+/* Feature menu (Pass 8 + Pass 9): one left side menu for every feature and integration. */
 (function () {
   "use strict";
 
   var GROUPS = [
-    { label: "Overview", items: [
-      { id: "sec-previews", text: "Device previews" },
-      { id: "sec-social", text: "Social card" },
-      { id: "sec-metrics", text: "Loading metrics" }
-    ]},
-    { label: "Checks", items: [
-      { id: "sec-checks", text: "Site checks" },
-      { id: "sec-ai", text: "AI readiness" },
-      { id: "sec-pages", text: "Pages count" },
-      { id: "sec-fetchable", text: "Pages Google can fetch" },
-      { id: "sec-audits", text: "Failed audits" }
-    ]},
-    { label: "Integrations", items: [
-      { id: "sec-gsc", text: "Google Search Console", dot: "gsc" },
-      { id: "sec-ga", text: "Google Analytics", dot: "ga" },
-      { id: "sec-github", text: "GitHub", dot: "github" }
-    ]},
-    { label: "Tools", items: [
-      { id: "sec-aiexplain", text: "AI explain", dot: "ai" },
-      { id: "sec-connect", text: "Connect accounts" }
-    ]}
+    {
+      label: "Overview",
+      items: [
+        { id: "sec-previews", text: "Device previews" },
+        { id: "sec-social", text: "Social card" },
+        { id: "sec-metrics", text: "Loading metrics" }
+      ]
+    },
+    {
+      label: "Checks",
+      items: [
+        { id: "sec-checks", text: "Site checks" },
+        { id: "sec-ai", text: "AI readiness" },
+        { id: "sec-pages", text: "Pages count" },
+        { id: "sec-fetchable", text: "Pages Google can fetch" },
+        { id: "sec-audits", text: "Failed audits" }
+      ]
+    },
+    {
+      label: "Integrations",
+      items: [
+        { id: "sec-gsc", text: "Google Search Console", dot: "gsc" },
+        { id: "sec-ga", text: "Google Analytics", dot: "ga" },
+        { id: "sec-github", text: "GitHub", dot: "github" }
+      ]
+    },
+    {
+      label: "Tools",
+      items: [
+        { id: "sec-aiexplain", text: "AI explain", dot: "ai" },
+        { id: "sec-connect", text: "Connect accounts" },
+        { id: "manualReview", text: "Manual review" }
+      ]
+    }
   ];
-
-  function $(sel) { return document.querySelector(sel); }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text) n.textContent = text;
     return n;
+  }
+
+  function notify(msg) {
+    var t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(notify._timer);
+    notify._timer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
 
   function ensureSectionIds() {
@@ -57,7 +77,50 @@
     return false;
   }
 
+  function isVisible(node) {
+    return !!(node && node.offsetParent !== null && !node.closest(".hidden"));
+  }
+
+  function hasReport() {
+    var r = document.getElementById("results");
+    return !!(r && !r.classList.contains("hidden"));
+  }
+
+  function askForCheck() {
+    notify("Run a check first to open this section.");
+    closeDrawer();
+    var form = document.getElementById("checkForm");
+    if (form && form.scrollIntoView) form.scrollIntoView({ behavior: "smooth", block: "center" });
+    var input = document.getElementById("urlInput");
+    if (input) setTimeout(function () { input.focus({ preventScroll: true }); }, 350);
+  }
+
   var nav, backdrop, toggle;
+
+  function goTo(id) {
+    var target = id === "manualReview" ? document.getElementById("manualReview") : document.getElementById(id);
+    if (!isVisible(target)) {
+      askForCheck();
+      return false;
+    }
+    closeDrawer();
+    var top = target.getBoundingClientRect().top + window.scrollY - 78;
+    try {
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    } catch (e) {
+      window.scrollTo(0, Math.max(0, top));
+    }
+    if (id !== "manualReview") {
+      target.classList.remove("pp-flash");
+      void target.offsetWidth;
+      target.classList.add("pp-flash");
+    }
+    var links = nav.querySelectorAll("a[data-target]");
+    Array.prototype.forEach.call(links, function (a) {
+      a.classList.toggle("active", a.getAttribute("data-target") === id);
+    });
+    return true;
+  }
 
   function build() {
     nav = el("nav", "pp-nav");
@@ -69,6 +132,12 @@
     name.textContent = "PagePulse";
     brand.appendChild(name);
     nav.appendChild(brand);
+
+    var closeBtn = el("button", "pp-nav-close", "×");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Close features menu");
+    closeBtn.addEventListener("click", closeDrawer);
+    nav.appendChild(closeBtn);
 
     GROUPS.forEach(function (g) {
       var wrap = el("div", "pp-nav-group");
@@ -83,7 +152,10 @@
           a.appendChild(dot);
         }
         a.appendChild(el("span", "label", item.text));
-        a.addEventListener("click", function () { closeDrawer(); });
+        a.addEventListener("click", function (e) {
+          e.preventDefault();
+          goTo(item.id);
+        });
         wrap.appendChild(a);
       });
       nav.appendChild(wrap);
@@ -93,14 +165,18 @@
     var pdf = el("button", "btn-secondary", "Save PDF");
     pdf.type = "button";
     pdf.addEventListener("click", function () {
+      if (!hasReport()) { askForCheck(); return; }
       var b = document.getElementById("savePdfBtn");
       if (b) b.click();
+      closeDrawer();
     });
     var copy = el("button", "btn-secondary", "Copy report");
     copy.type = "button";
     copy.addEventListener("click", function () {
+      if (!hasReport()) { askForCheck(); return; }
       var b = document.getElementById("copyReportBtn");
       if (b) b.click();
+      closeDrawer();
     });
     foot.appendChild(pdf);
     foot.appendChild(copy);
@@ -120,17 +196,22 @@
     document.body.appendChild(backdrop);
     document.body.appendChild(nav);
 
-    if (localStorage.getItem("pp_nav_collapsed") === "1") {
-      document.body.classList.add("pp-nav-collapsed");
-      collapse.textContent = "Show labels";
-    }
+    try {
+      if (localStorage.getItem("pp_nav_collapsed") === "1") {
+        document.body.classList.add("pp-nav-collapsed");
+        collapse.textContent = "Show labels";
+      }
+    } catch (e) {}
 
     var header = document.querySelector(".header-inner");
     if (header) {
       toggle = el("button", "pp-nav-toggle", "☰");
       toggle.type = "button";
       toggle.setAttribute("aria-label", "Open features menu");
-      toggle.addEventListener("click", openDrawer);
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.addEventListener("click", function () {
+        if (nav.classList.contains("open")) closeDrawer(); else openDrawer();
+      });
       header.insertBefore(toggle, header.firstChild);
     }
 
@@ -140,7 +221,7 @@
 
   function paintDots() {
     if (!nav) return;
-    nav.querySelectorAll("[data-dot]").forEach(function (dot) {
+    Array.prototype.forEach.call(nav.querySelectorAll("[data-dot]"), function (dot) {
       var kind = dot.getAttribute("data-dot");
       dot.classList.toggle("on", isConnected(kind));
     });
@@ -149,25 +230,32 @@
   function openDrawer() {
     nav.classList.add("open");
     backdrop.classList.add("open");
+    if (toggle) toggle.setAttribute("aria-expanded", "true");
   }
 
   function closeDrawer() {
     if (!nav) return;
     nav.classList.remove("open");
     backdrop.classList.remove("open");
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
   }
 
   function spy() {
+    if (!nav) return;
     var links = Array.prototype.slice.call(nav.querySelectorAll("a[data-target]"));
     if (!links.length) return;
     var sections = links
       .map(function (a) { return document.getElementById(a.getAttribute("data-target")); })
-      .filter(Boolean);
-    if (!sections.length) return;
+      .filter(isVisible);
+    if (!sections.length) {
+      links.forEach(function (a) { a.classList.remove("active"); });
+      return;
+    }
     var current = sections[0];
     var y = window.scrollY + 140;
     sections.forEach(function (s) {
-      if (s.offsetTop <= y) current = s;
+      var top = s.getBoundingClientRect().top + window.scrollY;
+      if (top <= y) current = s;
     });
     links.forEach(function (a) {
       a.classList.toggle("active", a.getAttribute("data-target") === current.id);
