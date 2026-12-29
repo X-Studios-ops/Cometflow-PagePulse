@@ -267,7 +267,7 @@ $("#shareBtn") && $("#shareBtn").addEventListener("click", async () => {
   const btn = $("#shareBtn");
   const text = buildReportText();
   if (navigator.share) {
-    try { await navigator.share({ title: "Cometflow PagePulse report", text: text }); }
+    try { await navigator.share({ title: "Cometflow SiteSage report", text: text }); }
     catch (e) {}
   } else {
     try {
@@ -282,7 +282,7 @@ $("#downloadJsonBtn") && $("#downloadJsonBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "pagepulse-report.json";
+  a.download = "sitesage-report.json";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -292,7 +292,7 @@ $("#downloadJsonBtn") && $("#downloadJsonBtn").addEventListener("click", () => {
 function buildReportText() {
   if (!lastResult) return "";
   const lines = [];
-  lines.push("Cometflow PagePulse report");
+  lines.push("Cometflow SiteSage report");
   lines.push("URL: " + (lastResult.url || ""));
   if (lastResult.siteData) {
     lines.push("Final URL: " + (lastResult.siteData.finalUrl || ""));
