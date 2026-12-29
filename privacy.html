@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Cometflow SiteSage</title>
+  <meta name="description" content="How Cometflow SiteSage handles your data: no stored URLs or reports, optional integrations, browser-only keys, and your choices." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="fix-mobile.css" />
+  <link rel="stylesheet" href="integrations.css" />
+  <link rel="stylesheet" href="brand.css" />
+</head>
+<body class="int-page legal-page">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="int-back" href="index.html" aria-label="Back to the checker">←</a>
+        <img class="brand-logo" src="assets/logo-mark.svg" alt="" width="42" height="36" />
+        <div class="brand-text">
+          <h1 class="brand-title"><span class="bw-comet">Cometflow</span><span class="bw-sage">SiteSage</span></h1>
+          <p class="tagline">Privacy Policy</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+        <span class="toggle-icon" aria-hidden="true">☾</span>
+        <span class="toggle-label">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="container">
+      <div class="legal-hero">
+        <p class="int-kicker">Legal</p>
+        <h2>Privacy <span>Policy</span></h2>
+        <p class="legal-updated">Last updated: 29 December 2026</p>
+      </div>
+
+      <article class="legal-card">
+        <nav class="legal-toc" aria-label="Sections">
+          <a href="#overview">Overview</a>
+          <a href="#checks">Running a check</a>
+          <a href="#browser">Saved in your browser</a>
+          <a href="#integrations">Integrations</a>
+          <a href="#ai">AI features</a>
+          <a href="#hosting">Hosting and logs</a>
+          <a href="#badge">Score badge</a>
+          <a href="#rights">Your choices</a>
+          <a href="#contact">Contact</a>
+        </nav>
+
+        <div class="legal-highlight">
+          <span aria-hidden="true">🛡️</span>
+          <p><strong>The short version:</strong> Cometflow SiteSage does not store the URLs you check or the reports it makes. Checks run on demand. Optional integrations and API keys stay in your browser or with the provider you connected.</p>
+        </div>
+
+        <h3 id="overview">1. Who we are</h3>
+        <p>Cometflow SiteSage is a free website checker made by X Studios Ops and operated by Pratyush Ranjan Roul, India. This policy explains what data the service handles when you use <a href="https://cometflow-sitesage.pages.dev">cometflow-sitesage.pages.dev</a>.</p>
+
+        <h3 id="checks">2. Running a check</h3>
+        <p>When you enter a URL, it is sent to our server function to fetch the page and ask Google PageSpeed Insights for performance, accessibility, best-practices and SEO results. The URL and the report are used only to show your result in that session.</p>
+        <ul>
+          <li>We do not save your URL, your report, or your IP address in a database.</li>
+          <li>Reports stay in your browser. They are cleared when you close or reload the page.</li>
+          <li>Google receives the URL as part of the PageSpeed Insights request, as described in Google's own privacy policy.</li>
+        </ul>
+
+        <h3 id="browser">3. Saved in your browser</h3>
+        <p>Some features keep small settings in your browser's local storage on your device. This data is not sent to us unless a feature needs it to work.</p>
+        <ul>
+          <li><strong>Theme and menu state</strong> (for example whether you chose dark mode or collapsed the menu).</li>
+          <li><strong>Random connection ID</strong> (<code>pp_composio_user_id</code>), created when you use an integration. It contains no personal details.</li>
+          <li><strong>Optional API keys</strong>, only if you choose to enter them: your AI provider key and a GitHub token. They stay in this browser.</li>
+        </ul>
+
+        <h3 id="integrations">4. Optional integrations</h3>
+        <p>You can connect Google Search Console, Google Analytics and GitHub to see real data on their own pages. These connections are optional.</p>
+        <ul>
+          <li>Google connections use Composio. You approve access on Google's sign-in page. We never see your Google password.</li>
+          <li>Data from Search Console and Analytics is fetched on demand to show your tables and totals. We do not store it.</li>
+          <li>If you paste a GitHub token, your browser calls the GitHub API directly. The token is kept in this browser.</li>
+          <li>You can remove a connection at any time with the Disconnect button, or by clearing your browser data.</li>
+        </ul>
+
+        <h3 id="ai">5. AI features</h3>
+        <p>The "AI explain" and AI readiness help use the key you provide. Your key is stored in your browser. Text sent for an explanation goes to the AI provider you selected, under that provider's privacy policy.</p>
+
+        <h3 id="hosting">6. Hosting and technical logs</h3>
+        <p>The site is hosted on Cloudflare Pages. Like most web hosts, Cloudflare may process basic technical data such as IP address, browser type and request time to deliver the site and keep it secure. We do not use this data to identify you.</p>
+        <p>We do not use advertising networks, cross-site tracking pixels or analytics scripts on this site.</p>
+
+        <h3 id="badge">7. Score badge</h3>
+        <p>Your report page can show a badge image you may embed on your own website. The badge is a static image made from your score. Loading it sends a normal image request to our site; we do not use it to track you.</p>
+
+        <h3 id="rights">8. Your choices and rights</h3>
+        <ul>
+          <li><strong>Access or deletion:</strong> because we do not store your checks or account data, there is nothing for us to keep or delete on our side. Clearing your browser storage removes local data.</li>
+          <li><strong>Disconnect:</strong> disconnect any integration from its page at any time.</li>
+          <li><strong>No sale of data:</strong> we do not sell or rent personal data.</li>
+          <li><strong>Children:</strong> the service is open to all ages and does not knowingly collect personal information from anyone, including children.</li>
+        </ul>
+
+        <h3 id="contact">9. Contact</h3>
+        <p>Questions about this policy? Email <a href="mailto:cometflowspaceofficial@gmail.com">cometflowspaceofficial@gmail.com</a>.</p>
+        <p>We may update this policy as the product changes. The date at the top shows the latest version.</p>
+
+        <p class="legal-foot"><a href="terms.html">Terms of Use →</a><a href="index.html">← Back to the checker</a></p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="privacy">Privacy: we do not store your URL or results. Checks run on demand and are not saved.</p>
+      <p class="footer-links"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="mailto:cometflowspaceofficial@gmail.com">Contact</a></p>
+      <p class="credit">By Pratyush Ranjan Roul</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app-shared.js"></script>
+</body>
+</html>
