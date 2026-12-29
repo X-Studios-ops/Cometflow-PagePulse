@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Search Console — Cometflow SiteSage</title>
+  <meta name="description" content="Connect Google Search Console to Cometflow SiteSage and see real clicks, impressions, top queries and pages." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="fix-mobile.css" />
+  <link rel="stylesheet" href="integrations.css" />
+  <link rel="stylesheet" href="toolkit.css" />
+</head>
+<body class="int-page tk-page" data-kind="gsc" data-slug="GOOGLE_SEARCH_CONSOLE" data-name="Google Search Console">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="int-back" href="integrations.html" aria-label="Back to integrations">←</a>
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div class="brand-text">
+          <h1>Cometflow SiteSage</h1>
+          <p class="tagline">Integrations</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+        <span class="toggle-icon" aria-hidden="true">☾</span>
+        <span class="toggle-label">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="int-main">
+    <div class="container">
+      <div class="tk-hero tk-hero--gsc">
+        <span class="tk-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="14" cy="14" r="8" />
+            <path d="M20 20l6 6" />
+            <path d="M10.5 16.5l2.2-3 2 2.4 1.8-3.4 1.5 4" />
+          </svg>
+        </span>
+        <div>
+          <p class="int-kicker">Integration</p>
+          <h2>Google Search Console</h2>
+          <p class="int-lead">Real clicks, impressions, top queries and pages for your verified properties. Last 28 days.</p>
+        </div>
+      </div>
+
+      <section class="int-card">
+        <div id="tkConnect"></div>
+        <div id="tkBody" class="tk-body"></div>
+      </section>
+
+      <p class="int-foot"><a href="integrations.html">← All integrations</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="privacy">Privacy: we do not store your URL or results. Checks run on demand and are not saved.</p>
+      <p class="credit">By Pratyush Ranjan Roul</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app-shared.js"></script>
+  <script src="app-toolkit.js"></script>
+</body>
+</html>
