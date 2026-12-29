@@ -59,6 +59,23 @@
   transition: color 0.15s ease, border-color 0.15s ease;
 }
 .site-footer .footer-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.site-footer .container { align-items: center; text-align: center; gap: 6px; }
+.site-footer .privacy { text-align: center; max-width: 560px; }
+.site-footer .credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.site-footer .credit::before { content: "\2726"; color: var(--accent); font-size: 11px; }
 
 /* ---------- Manual review payment lines ---------- */
 .manual-review .pay-amount {

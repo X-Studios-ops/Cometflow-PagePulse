@@ -30,8 +30,8 @@
       ".badge-card-inner{position:relative;}",
       ".badge-card h3{margin:0 0 6px;font-family:var(--font-display);font-size:20px;letter-spacing:-0.02em;color:var(--text);}",
       ".badge-card p.badge-sub{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.55;max-width:600px;}",
-      ".badge-preview{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px;border-radius:14px;border:1px dashed var(--border-strong);background:var(--bg-soft);margin-bottom:16px;}",
-      ".badge-preview img{display:block;max-width:100%;height:auto;}",
+      ".badge-preview{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:20px 16px;border-radius:16px;border:1px solid var(--border);background:radial-gradient(120% 140% at 0% 0%, var(--accent-soft), transparent 55%), var(--bg-soft);margin-bottom:16px;}",
+      ".badge-preview img{display:block;max-width:100%;height:auto;border-radius:16px;box-shadow:0 18px 40px -20px rgba(0,0,0,.55);}",
       ".badge-preview .badge-note{font-size:12px;color:var(--muted);}",
       ".badge-code{width:100%;box-sizing:border-box;min-height:76px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg-soft);color:var(--text);font-family:var(--font-mono);font-size:12px;line-height:1.5;resize:vertical;margin-bottom:12px;}",
       ".badge-actions{display:flex;flex-wrap:wrap;gap:10px;}",
@@ -78,7 +78,7 @@
       '<div class="container">' +
         '<div class="badge-card">' +
           '<div class="badge-card-inner">' +
-            '<h3>Show your score on your site</h3>' +
+            '<h3>Show your score badge on your site</h3>' +
             '<p class="badge-sub">A live badge made from this check\'s overall score. Paste the code on your website so visitors see how it scored.</p>' +
             '<div id="badgePreview" class="badge-preview"></div>' +
             '<textarea id="badgeCode" class="badge-code" readonly aria-label="Badge embed code"></textarea>' +
@@ -130,10 +130,10 @@
     try { pageUrl = (typeof lastResult !== "undefined" && lastResult && lastResult.url) ? lastResult.url : SITE_URL; } catch (e) {}
     var badgeSrc = SITE_URL + "/api/badge?score=" + score + "&grade=" + encodeURIComponent(grade);
     var alt = "Cometflow SiteSage score: " + score + "/100 (" + grade + ") checked on " + pageUrl;
-    preview.innerHTML = '<img src="' + esc(badgeSrc) + '" width="250" height="56" alt="' + esc(alt) + '" />' +
+    preview.innerHTML = '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" />' +
       '<span class="badge-note">Score ' + esc(score) + ' / 100 · Grade ' + esc(grade) + '</span>';
     var html = '<a href="' + esc(SITE_URL) + '" target="_blank" rel="noopener">' +
-      '<img src="' + esc(badgeSrc) + '" width="250" height="56" alt="' + esc(alt) + '" /></a>';
+      '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" /></a>';
     var md = '[![Cometflow SiteSage score: ' + score + '/100 (' + grade + ')](' + badgeSrc + ')](' + SITE_URL + ')';
     code.value = html;
     code.setAttribute("data-md", md);
