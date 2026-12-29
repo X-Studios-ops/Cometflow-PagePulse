@@ -1,1 +1,334 @@
-PLACEHOLDER_INDEX
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cometflow PagePulse — Free Website Checker</title>
+  <meta name="description" content="Free website checker by X Studios Ops. Enter a URL to get performance, SEO, accessibility, best practices, security, AI readiness, and on-page checks." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <div class="brand-text">
+          <h1>Cometflow PagePulse</h1>
+          <p class="tagline">Free website checker by X Studios Ops</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+        <span class="toggle-icon" aria-hidden="true">☾</span>
+        <span class="toggle-label">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="miniHeader" class="mini-header hidden" aria-hidden="true">
+    <div class="container mini-header-inner">
+      <span class="mini-brand">Cometflow PagePulse</span>
+      <span id="miniScore" class="mini-score">—</span>
+      <span id="miniGrade" class="mini-grade"></span>
+      <span id="miniUrl" class="mini-url"></span>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="hero-kicker">Free website checker</p>
+          <h2 class="hero-title">Check any website<br /><span class="hero-accent">in seconds.</span></h2>
+          <p class="hero-sub">Paste a URL. Get a clear report across performance, SEO, accessibility, best practices, security, mobile, on-page SEO, images, broken links, AI readiness, and page count.</p>
+        </div>
+
+        <form id="checkForm" class="url-form" novalidate>
+          <label for="urlInput" class="sr-only">Website URL</label>
+          <div class="url-row">
+            <input id="urlInput" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" required aria-describedby="urlHint" />
+            <button type="submit" id="checkBtn" class="btn-primary">Check</button>
+          </div>
+          <p id="urlHint" class="hint">We add https:// if you leave it out.</p>
+
+          <div class="example-sites" aria-label="Example sites to try">
+            <span class="example-label">Try:</span>
+            <button type="button" class="example-chip" data-url="https://example.com">example.com</button>
+            <button type="button" class="example-chip" data-url="https://web.dev">web.dev</button>
+            <button type="button" class="example-chip" data-url="https://github.com">github.com</button>
+          </div>
+
+          <div class="strategy-row" role="radiogroup" aria-label="Device strategy">
+            <span class="strategy-label">Score for:</span>
+            <label class="radio-pill"><input type="radio" name="strategy" value="mobile" checked /> Mobile</label>
+            <label class="radio-pill"><input type="radio" name="strategy" value="desktop" /> Desktop</label>
+          </div>
+        </form>
+      </div>
+      <div class="hero-glow" aria-hidden="true"></div>
+    </section>
+
+    <section id="progress" class="progress hidden container" aria-live="polite" aria-busy="true">
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <p id="progressText" class="progress-text">Starting…</p>
+    </section>
+
+    <section id="errorBox" class="error-box hidden container" role="alert"></section>
+
+    <section id="results" class="results hidden">
+      <div class="container">
+        <div class="score-hero">
+          <div class="score-ring-wrap" aria-label="Overall score">
+            <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-track" cx="60" cy="60" r="52" />
+              <circle class="ring-fill" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="score-ring-value">
+              <span id="overallScore" class="score-number">—</span>
+              <span class="score-label">Overall</span>
+            </div>
+            <div id="gradeBadge" class="grade-badge" aria-label="Grade"></div>
+          </div>
+          <div class="score-meta">
+            <p id="scoreSummary" class="score-summary"></p>
+            <p id="gradeSentence" class="grade-sentence"></p>
+            <p id="scoreUrl" class="score-url"></p>
+          </div>
+        </div>
+
+        <div class="cards-grid" id="scoreCards">
+          <article class="score-card" data-cat="performance" style="--i:0">
+            <h3>Performance</h3>
+            <div class="card-score"><span class="card-num">—</span></div>
+            <p class="card-status"></p>
+          </article>
+          <article class="score-card" data-cat="accessibility" style="--i:1">
+            <h3>Accessibility</h3>
+            <div class="card-score"><span class="card-num">—</span></div>
+            <p class="card-status"></p>
+          </article>
+          <article class="score-card" data-cat="best-practices" style="--i:2">
+            <h3>Best Practices</h3>
+            <div class="card-score"><span class="card-num">—</span></div>
+            <p class="card-status"></p>
+          </article>
+          <article class="score-card" data-cat="seo" style="--i:3">
+            <h3>SEO</h3>
+            <div class="card-score"><span class="card-num">—</span></div>
+            <p class="card-status"></p>
+          </article>
+        </div>
+      </div>
+
+      <div class="report-layout">
+        <aside class="report-nav" aria-label="Report sections">
+          <nav>
+            <p class="report-nav-label">Sections</p>
+            <a href="#sec-previews">Device previews</a>
+            <a href="#sec-social">Social card</a>
+            <a href="#sec-metrics">Loading metrics</a>
+            <a href="#sec-checks">Site checks</a>
+            <a href="#sec-ai">AI readiness</a>
+            <a href="#sec-pages">Pages count</a>
+            <a href="#sec-fetchable">Pages Google can fetch</a>
+            <a href="#sec-audits">Failed audits</a>
+            <a href="#sec-connect">Connect accounts</a>
+            <a href="#sec-gsc">Google visibility</a>
+            <a href="#sec-ga">Traffic</a>
+            <a href="#sec-github">GitHub</a>
+          </nav>
+          <div class="report-nav-actions">
+            <button type="button" class="btn-secondary btn-sm" id="savePdfBtn2">Save as PDF</button>
+            <button type="button" class="btn-secondary btn-sm" id="copyReportBtn2">Copy report</button>
+          </div>
+        </aside>
+        <div class="report-main">
+
+      <section id="sec-previews" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Device previews</h3>
+            <p class="section-sub">Real captures of the checked page. Switch between mobile, tablet, and desktop.</p>
+          </div>
+          <div class="device-tabs" role="tablist" aria-label="Device preview">
+            <button type="button" class="device-tab active" data-device="mobile">Mobile</button>
+            <button type="button" class="device-tab" data-device="tablet">Tablet</button>
+            <button type="button" class="device-tab" data-device="desktop">Desktop</button>
+          </div>
+          <div id="devicePreview" class="device-preview"></div>
+        </div>
+      </section>
+
+      <section id="sec-social" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Social card</h3>
+            <p class="section-sub">Built from the page's own Open Graph tags. Preview only.</p>
+          </div>
+          <div class="previews-grid">
+            <div class="preview-card">
+              <h4 class="preview-title-label">Google search result</h4>
+              <div id="googlePreview" class="preview-google"></div>
+            </div>
+            <div class="preview-card">
+              <h4 class="preview-title-label">Social card</h4>
+              <div id="socialPreview" class="preview-social"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-metrics" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Loading metrics</h3>
+          </div>
+          <div id="metrics" class="metrics"></div>
+        </div>
+      </section>
+
+      <section id="sec-checks" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Site checks</h3>
+          </div>
+          <div id="siteChecks" class="site-checks"></div>
+        </div>
+      </section>
+
+      <section id="sec-ai" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>AI readiness</h3>
+            <p class="section-sub">Can AI read this page? Based on real robots.txt, llms.txt, semantic HTML, structured data, and indexability.</p>
+          </div>
+          <div id="aiReadiness" class="ai-readiness"></div>
+        </div>
+      </section>
+
+      <section id="sec-pages" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Pages count</h3>
+            <p class="section-sub">From the site's sitemap.xml (sitemap index followed within budget).</p>
+          </div>
+          <div id="pagesCount" class="pages-count"></div>
+        </div>
+      </section>
+
+      <section id="sec-fetchable" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Pages Google can fetch</h3>
+            <p class="section-sub">Sampled from the sitemap. Tells whether Google can fetch and index these pages; it is not the number already indexed (that needs Search Console).</p>
+          </div>
+          <div id="fetchableCount" class="pages-count"></div>
+          <p class="panel-sub" style="margin-top:8px;">To see the number of pages already indexed in Google, connect Google Search Console in the "Connect your accounts" card below.</p>
+        </div>
+      </section>
+
+      <section class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>AI explain this report</h3>
+            <p class="section-sub">Bring your own key. The key stays in this browser only and is never sent to our server.</p>
+          </div>
+          <div id="aiExplainCard" class="ai-explain"></div>
+        </div>
+      </section>
+
+      <section id="sec-connect" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Connect your accounts</h3>
+            <p class="section-sub">Link Google Search Console, Google Analytics (GA4), or GitHub with one click. Composio stores the tokens; we never see them. A random id is saved in this browser to identify you.</p>
+          </div>
+          <div id="connectCard" class="connect-card"></div>
+        </div>
+      </section>
+
+      <section id="sec-gsc" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Google visibility (Search Console)</h3>
+            <p class="section-sub">Real Search Console data for a verified property. Last 28 days.</p>
+          </div>
+          <div id="gscCard" class="gsc-card"></div>
+        </div>
+      </section>
+
+      <section id="sec-ga" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Traffic and referring sites (Analytics)</h3>
+            <p class="section-sub">Real GA4 data. Last 28 days.</p>
+          </div>
+          <div id="gaCard" class="ga-card"></div>
+        </div>
+      </section>
+
+      <section id="sec-github" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Connect GitHub</h3>
+            <p class="section-sub">Paste a read-only personal access token. It stays in this browser only. Or use the Composio connection above.</p>
+          </div>
+          <div id="githubCard" class="github-card"></div>
+        </div>
+      </section>
+
+      <section id="sec-audits" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Failed audits</h3>
+            <p class="section-sub">Grouped by category, most serious first. Each item has a plain-language fix and a copyable prompt.</p>
+          </div>
+          <div id="quickWins" class="quick-wins hidden"></div>
+          <div class="fix-toolbar">
+            <div class="filter-tabs" role="tablist" aria-label="Filter fixes">
+              <button type="button" class="filter-tab active" data-filter="all">All</button>
+              <button type="button" class="filter-tab" data-filter="serious">Serious</button>
+              <button type="button" class="filter-tab" data-filter="minor">Minor</button>
+            </div>
+            <input id="fixSearch" type="search" class="fix-search" placeholder="Search fixes…" aria-label="Search fixes" />
+          </div>
+          <div id="fixList" class="fix-list"></div>
+        </div>
+      </section>
+
+      <div class="container">
+        <div class="actions-row">
+          <button type="button" id="savePdfBtn" class="btn-secondary">Save as PDF</button>
+          <button type="button" id="copyReportBtn" class="btn-secondary">Copy report</button>
+          <button type="button" id="shareBtn" class="btn-secondary">Share</button>
+          <button type="button" id="downloadJsonBtn" class="btn-secondary">Download JSON</button>
+        </div>
+      </div>
+        </div>
+      </div>
+
+    <section class="manual-review">
+      <div class="container">
+        <div class="manual-review-inner">
+          <h3>Want better results? Get a manual review.</h3>
+          <p>A human expert reviews your site and sends you a prioritized action plan. Contact us for pricing.</p>
+          <a id="manualReviewBtn" class="btn-primary" href="#" target="_blank" rel="noopener noreferrer">Contact us for pricing</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="privacy">Privacy: we do not store your URL or results. Checks run on demand and are not saved.</p>
+      <p class="credit">By Pratyush Ranjan Roul</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
