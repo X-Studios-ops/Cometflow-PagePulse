@@ -17,8 +17,8 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 
 ## Screenshots
 
-![Desktop](screenshots/desktop.png)
-![Mobile](screenshots/mobile.png)
+![Desktop](screenshots/desktop.jpg)
+![Mobile](screenshots/mobile.jpg)
 
 ## What /api/check returns
 
