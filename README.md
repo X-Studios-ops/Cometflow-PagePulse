@@ -22,6 +22,8 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 - Response: HTTP status, TTFB, HTML size, content type
 - Redirect chain: number of hops, chain, loop detection
 - HTTPS/SSL: final URL is HTTPS, HTTP redirects to HTTPS, certificate valid
+- HTTPS certificate: days until expiry, issuer, TLS version (shown as "not checked" with reason where the runtime does not expose them)
+- HSTS quality: max-age present and long enough, includeSubDomains, preload
 - Security headers: HSTS, CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy
 - Caching & compression: Cache-Control, Content-Encoding
 - sitemap.xml and favicon presence
@@ -29,8 +31,14 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 - Open Graph title, description, image
 - Mobile: viewport meta present and sane
 - On-page SEO: title (length), meta description (length), single h1, heading order, canonical, lang, robots noindex
+- Language: lang attribute value and whether it looks valid
+- Canonical & trailing slash: canonical URL matches final URL or not
+- Duplicate tags: counts of title, meta description, canonical, h1
 - Images: total count and missing alt text
 - Mixed content (HTTP resources on HTTPS page)
+- Structured data: count of JSON-LD blocks, their @type names, any block that fails JSON.parse
+- Tech signals: server header, CDN headers, analytics/tag managers found in HTML, generator meta tag, framework hints, protocol if visible
+- Cookie safety: Set-Cookie entries missing Secure or SameSite
 - Broken links on the given page only
 
 ## Placeholders to fill in
@@ -78,10 +86,17 @@ npx serve .
    - (Production and Preview as needed)
 6. Deploy. Pages Functions in `functions/` are deployed automatically.
 
-## What I need from Pratyush
+## Report features
+
+- Letter grade badge (A+ to F) next to the overall score with a short human sentence.
+- Google search result preview and social card preview from the page's own tags.
+- Top 3 quick wins strip and failed audits with All / Serious / Minor filters and search.
+- Action row: Save as PDF, Copy report, Share, Download JSON.
+- Celebration animation on scores of 90 or above (respects reduced motion).
+
+## Setup needed from Pratyush
 
 - A Google PageSpeed Insights API key, saved as the `PSI_API_KEY` environment variable in Cloudflare Pages (not in the code).
-- Cloudflare Pages deploy access (or a deploy key) to publish the site. If you cannot provide access, the repo is ready and the steps above will publish it.
 
 ## Privacy
 
