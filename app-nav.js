@@ -132,9 +132,9 @@
     nav.setAttribute("aria-label", "Features");
 
     var brand = el("div", "pp-nav-brand");
-    brand.appendChild(el("span", "mark", "P"));
+    brand.appendChild(el("span", "mark", "S"));
     var name = el("span", "name");
-    name.textContent = "PagePulse";
+    name.textContent = "SiteSage";
     brand.appendChild(name);
     nav.appendChild(brand);
 
