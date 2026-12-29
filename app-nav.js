@@ -24,20 +24,29 @@
     {
       label: "Integrations",
       items: [
-        { href: "integrations.html#connect", text: "Connect accounts" },
-        { href: "integrations.html#gsc", text: "Google Search Console", dot: "gsc" },
-        { href: "integrations.html#ga", text: "Google Analytics", dot: "ga" },
-        { href: "integrations.html#github", text: "GitHub", dot: "github" }
+        { href: "integrations.html", text: "All integrations", icon: "hub" },
+        { href: "search-console.html", text: "Google Search Console", dot: "gsc", icon: "gsc" },
+        { href: "analytics.html", text: "Google Analytics", dot: "ga", icon: "ga" },
+        { href: "github.html", text: "GitHub", dot: "github", icon: "github" }
       ]
     },
     {
       label: "Tools",
       items: [
         { id: "sec-aiexplain", text: "AI explain", dot: "ai" },
+        { id: "sec-badge", text: "Score badge", icon: "badge" },
         { id: "manualReview", text: "Manual review" }
       ]
     }
   ];
+
+  var ICONS = {
+    hub: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M10.5 6.5l1.2-1.2a4 4 0 0 1 5.6 5.6l-1.2 1.2"/><path d="M13.5 17.5l-1.2 1.2a4 4 0 0 1-5.6-5.6l1.2-1.2"/></svg>',
+    gsc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/><path d="M8 12.5l1.7-2.3 1.5 1.8 1.4-2.6 1.1 3"/></svg>',
+    ga: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 18v-6"/><path d="M12 18V6"/><path d="M18 18v-7"/></svg>',
+    github: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="10" r="2"/><path d="M8 8v8"/><path d="M16 12c0 2.4-3 2.4-6 2.4"/></svg>',
+    badge: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 8.7l5.4-.8z"/></svg>'
+  };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -159,10 +168,20 @@
             goTo(item.id);
           });
         }
-        if (item.dot) {
+        if (item.icon && ICONS[item.icon]) {
+          var ico = el("span", "pp-ico");
+          ico.setAttribute("aria-hidden", "true");
+          ico.innerHTML = ICONS[item.icon];
+          a.appendChild(ico);
+        } else if (item.dot) {
           var dot = el("span", "pp-dot");
           dot.setAttribute("data-dot", item.dot);
           a.appendChild(dot);
+        }
+        if (item.icon && item.dot) {
+          var dot2 = el("span", "pp-dot");
+          dot2.setAttribute("data-dot", item.dot);
+          a.appendChild(dot2);
         }
         a.appendChild(el("span", "label", item.text));
         wrap.appendChild(a);

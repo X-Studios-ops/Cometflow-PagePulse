@@ -356,3 +356,17 @@
 @media print {
   .manual-review { display: none !important; }
 }
+
+/* Menu icons for integration and tool items */
+.pp-nav .pp-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: var(--muted);
+}
+
+.pp-nav a:hover .pp-ico,
+.pp-nav a.active .pp-ico { color: var(--accent); }
