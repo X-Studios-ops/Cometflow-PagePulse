@@ -140,18 +140,18 @@ function extractCanonical(html) {
   return null;
 }
 
-async function parseSitemaps(startUrls, f) {
+async function parseSitemaps(startUrls, fetchFn, countFn) {
   const visited = new Set();
   const pageUrls = new Set();
   const queue = [...startUrls];
   let sitemapsChecked = 0;
-  while (queue.length > 0 && f.count() < MAX_SUBREQUESTS - 3) {
+  while (queue.length > 0 && countFn() < MAX_SUBREQUESTS - 3) {
     const sm = queue.shift();
     if (visited.has(sm)) continue;
     visited.add(sm);
     sitemapsChecked += 1;
     let res;
-    try { res = await f(sm, { method: "GET" }); } catch (e) { continue; }
+    try { res = await fetchFn(sm, { method: "GET" }); } catch (e) { continue; }
     if (!res || !res.ok) { try { await res.arrayBuffer(); } catch (e) {} continue; }
     let text;
     try { text = await res.text(); } catch (e) { continue; }
@@ -223,7 +223,7 @@ export async function onRequest(context) {
     let pageUrls = [];
     let sitemapsChecked = 0;
     if (uniqueSm.length) {
-      const parsed = await parseSitemaps(uniqueSm, f);
+      const parsed = await parseSitemaps(uniqueSm, f, count);
       pageUrls = parsed.urls;
       sitemapsChecked = parsed.sitemapsChecked;
     }
