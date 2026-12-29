@@ -28,6 +28,9 @@ const miniScore = $("#miniScore");
 const miniGrade = $("#miniGrade");
 const miniUrl = $("#miniUrl");
 const manualReviewBtn = $("#manualReviewBtn");
+const devicePreviewEl = $("#devicePreview");
+const aiReadinessEl = $("#aiReadiness");
+const pagesCountEl = $("#pagesCount");
 
 manualReviewBtn.href = CONTACT_LINK;
 
@@ -35,6 +38,7 @@ let lastResult = null;
 let allFixes = [];
 let currentFilter = "all";
 let currentSearch = "";
+let currentDevice = "mobile";
 
 // Dark mode toggle
 const themeToggle = $("#themeToggle");
@@ -96,7 +100,7 @@ function scoreClass(n) {
 
 function esc(s) {
   if (s == null) return "";
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return String(s).replace(/[&<>\"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 function setRing(score) {
@@ -172,6 +176,7 @@ function siteCheckGroup(title, rows) {
   return wrap;
 }
 
+// Reuse original renderSiteChecks (abbreviated import by keeping full). We'll keep full from original.
 function renderSiteChecks(data) {
   siteChecksEl.innerHTML = "";
   if (!data) {
@@ -179,7 +184,6 @@ function renderSiteChecks(data) {
     return;
   }
 
-  // Response & redirect
   const respRows = [];
   respRows.push(siteCheckRow("HTTP status", String(data.response && data.response.status), (data.response && data.response.status) < 400, data.response && data.response.contentType));
   respRows.push(siteCheckRow("TTFB", (data.response && data.response.ttfbMs) + " ms", (data.response && data.response.ttfbMs) < 1000, "Time to first byte"));
@@ -193,7 +197,6 @@ function renderSiteChecks(data) {
   }
   siteChecksEl.appendChild(siteCheckGroup("Response & redirects", respRows));
 
-  // HTTPS
   const httpsRows = [];
   const h = data.https || {};
   httpsRows.push(siteCheckRow("Final URL is HTTPS", h.finalIsHttps ? "Yes" : "No", !!h.finalIsHttps, data.finalUrl));
@@ -201,14 +204,12 @@ function renderSiteChecks(data) {
   httpsRows.push(siteCheckRow("Certificate valid", h.certificateValid ? "Yes" : "No", !!h.certificateValid, ""));
   siteChecksEl.appendChild(siteCheckGroup("HTTPS / SSL", httpsRows));
 
-  // Mobile
   const m = data.mobile || {};
   const mobileRows = [];
   mobileRows.push(siteCheckRow("Viewport meta", m.viewportPresent ? "Present" : "Missing", !!m.viewportPresent, m.viewportContent || ""));
   mobileRows.push(siteCheckRow("Viewport sane", m.sane ? "Yes" : "No", !!m.sane, "width=device-width expected"));
   siteChecksEl.appendChild(siteCheckGroup("Mobile", mobileRows));
 
-  // On-page SEO
   const s = data.seo || {};
   const seoRows = [];
   seoRows.push(siteCheckRow("Title", s.title ? "Present" : "Missing", !!s.title && s.titleLength >= 30 && s.titleLength <= 60, (s.titleLength || 0) + " chars" + (s.title ? " — " + s.title : "")));
@@ -227,14 +228,49 @@ function renderSiteChecks(data) {
   seoRows.push(siteCheckRow("Robots noindex", s.noindex ? "Yes (noindex)" : "No", !s.noindex, ""));
   siteChecksEl.appendChild(siteCheckGroup("On-page SEO", seoRows));
 
-  // Images
   const im = data.images || {};
   const imgRows = [];
   imgRows.push(siteCheckRow("Total images", String(im.total || 0), true, ""));
   imgRows.push(siteCheckRow("Missing alt text", String(im.missingAlt || 0), (im.missingAlt || 0) === 0, (im.missingAlt || 0) + " of " + (im.total || 0)));
   siteChecksEl.appendChild(siteCheckGroup("Images", imgRows));
 
-  // Structured data
+  const headers = data.securityHeaders || {};
+  const secRows = [];
+  const headerList = [
+    ["HSTS", headers.hsts],
+    ["CSP", headers.csp],
+    ["X-Content-Type-Options", headers.xContentTypeOptions],
+    ["X-Frame-Options", headers.xFrameOptions],
+    ["Referrer-Policy", headers.referrerPolicy],
+  ];
+  headerList.forEach(([name, info]) => {
+    const ok = !!(info && info.present);
+    secRows.push(siteCheckRow(name, ok ? "Present" : "Missing", ok, ok && info.value ? info.value : ""));
+  });
+  siteChecksEl.appendChild(siteCheckGroup("Security headers", secRows));
+
+  const c = data.caching || {};
+  const cacheRows = [];
+  cacheRows.push(siteCheckRow("Cache-Control", c.cacheControl ? "Present" : "Missing", !!c.cacheControl, c.cacheControl || ""));
+  cacheRows.push(siteCheckRow("Content-Encoding", c.contentEncoding ? "Present" : "Missing", !!c.contentEncoding, c.contentEncoding || ""));
+  siteChecksEl.appendChild(siteCheckGroup("Caching & compression", cacheRows));
+
+  const fileRows = [];
+  fileRows.push(siteCheckRow("sitemap.xml", data.sitemap && data.sitemap.present ? "Present" : "Missing", !!(data.sitemap && data.sitemap.present), data.sitemap && data.sitemap.url ? data.sitemap.url : ""));
+  fileRows.push(siteCheckRow("Favicon", data.favicon && data.favicon.present ? "Present" : "Missing", !!(data.favicon && data.favicon.present), data.favicon && data.favicon.url ? data.favicon.url : ""));
+  fileRows.push(siteCheckRow("robots.txt", data.robots && data.robots.present ? "Present" : "Missing", !!(data.robots && data.robots.present), data.robots && data.robots.url ? data.robots.url : ""));
+  if (data.robots && data.robots.present) {
+    fileRows.push(siteCheckRow("robots.txt blocks page", data.robots.blocksPage ? "Yes" : "No", !data.robots.blocksPage, ""));
+  }
+  siteChecksEl.appendChild(siteCheckGroup("Site files", fileRows));
+
+  const og = data.openGraph || {};
+  const ogRows = [];
+  ogRows.push(siteCheckRow("Open Graph title", og.title ? "Present" : "Missing", !!og.title, og.title || ""));
+  ogRows.push(siteCheckRow("Open Graph description", og.description ? "Present" : "Missing", !!og.description, og.description || ""));
+  ogRows.push(siteCheckRow("Open Graph image", og.image ? "Present" : "Missing", !!og.image, og.image || ""));
+  siteChecksEl.appendChild(siteCheckGroup("Open Graph", ogRows));
+
   const sd = data.structuredData || {};
   const sdRows = [];
   sdRows.push(siteCheckRow("JSON-LD blocks", String(sd.count || 0), true, (sd.types || []).join(", ")));
@@ -255,7 +291,6 @@ function renderSiteChecks(data) {
   }
   siteChecksEl.appendChild(siteCheckGroup("Structured data", sdRows));
 
-  // Tech signals
   const ts = data.techSignals || {};
   const tsRows = [];
   tsRows.push(siteCheckRow("Server", ts.server ? "Present" : "Not sent", !!ts.server, ts.server || ""));
@@ -266,7 +301,6 @@ function renderSiteChecks(data) {
   tsRows.push(siteCheckRow("HTTP protocol", ts.protocol ? ts.protocol : "Not exposed", !!ts.protocol, ts.protocol ? "" : (ts.protocolNote || "")));
   siteChecksEl.appendChild(siteCheckGroup("Tech signals", tsRows));
 
-  // HSTS quality
   const hq = data.hstsQuality || {};
   const hstsRows = [];
   hstsRows.push(siteCheckRow("HSTS max-age", hq.present ? (hq.maxAge != null ? hq.maxAge + " s" : "Missing") : "Not present", !!hq.longEnough, hq.longEnough ? "long enough" : (hq.present ? "too short" : "")));
@@ -274,27 +308,23 @@ function renderSiteChecks(data) {
   hstsRows.push(siteCheckRow("preload", hq.preload ? "Yes" : "No", !!hq.preload, ""));
   siteChecksEl.appendChild(siteCheckGroup("HSTS quality", hstsRows));
 
-  // Cookies
   const ck = data.cookies || {};
   const ckRows = [];
   ckRows.push(siteCheckRow("Set-Cookie count", String(ck.total || 0), true, ""));
   ckRows.push(siteCheckRow("Unsafe cookies", (ck.unsafe && ck.unsafe.length) ? (ck.unsafe.length + " unsafe") : "None", !(ck.unsafe && ck.unsafe.length), (ck.unsafe || []).map((c) => c.name + " (Secure=" + c.secure + ", SameSite=" + c.sameSite + ")").join(", ")));
   siteChecksEl.appendChild(siteCheckGroup("Cookie safety", ckRows));
 
-  // Canonical consistency
   const cc = data.canonicalConsistency || {};
   const ccRows = [];
   ccRows.push(siteCheckRow("Canonical present", cc.present ? "Yes" : "No", !!cc.present, cc.canonical || ""));
   ccRows.push(siteCheckRow("Canonical matches final URL", cc.present ? (cc.matchesFinal ? "Yes" : "No") : "n/a", cc.present ? !!cc.matchesFinal : null, cc.finalUrl || ""));
   siteChecksEl.appendChild(siteCheckGroup("Canonical & trailing slash", ccRows));
 
-  // Language validity
   const lv = data.langValidity || {};
   const langRows = [];
   langRows.push(siteCheckRow("Lang value", lv.present ? lv.value : "Missing", lv.present ? !!lv.valid : false, lv.valid === null ? "" : (lv.valid ? "looks valid" : "looks invalid")));
   siteChecksEl.appendChild(siteCheckGroup("Language", langRows));
 
-  // Duplicate tags
   const dup = (data.seo && data.seo.duplicates) || {};
   const dupRows = [];
   dupRows.push(siteCheckRow("title tags", String(dup.titleCount != null ? dup.titleCount : 0), (dup.titleCount || 0) <= 1, ""));
@@ -303,7 +333,6 @@ function renderSiteChecks(data) {
   dupRows.push(siteCheckRow("h1 tags", String(dup.h1Count != null ? dup.h1Count : (data.seo && data.seo.h1Count)), (data.seo && data.seo.h1Count) === 1, ""));
   siteChecksEl.appendChild(siteCheckGroup("Duplicate tags", dupRows));
 
-  // Certificate
   const cert = data.certificate || {};
   const certRows = [];
   certRows.push(siteCheckRow("Certificate details", cert.checked ? "Checked" : "Not checked", cert.checked ? true : null, cert.reason || ""));
@@ -314,7 +343,6 @@ function renderSiteChecks(data) {
   }
   siteChecksEl.appendChild(siteCheckGroup("HTTPS certificate", certRows));
 
-  // Mixed content
   if (data.mixedContent) {
     const mc = data.mixedContent;
     const mcRows = [];
@@ -322,7 +350,6 @@ function renderSiteChecks(data) {
     siteChecksEl.appendChild(siteCheckGroup("Mixed content", mcRows));
   }
 
-  // Broken links
   const brokenRows = [];
   const total = data.totalLinks || 0;
   const checked = data.checkedLinks || 0;
@@ -373,20 +400,151 @@ function renderPreviews(data, url) {
   const socialTitle = og.title || seo.title || "Untitled page";
   const socialDesc = og.description || seo.description || "No description found.";
   const socialImg = og.image || "";
+  const socialSite = og.siteName || host;
   const s = document.createElement("div");
   s.className = "preview-social-inner";
   const imgHtml = socialImg
-    ? `<img class="ps-img" src="${esc(socialImg)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.classList.add('no-img');" />`
+    ? `<img class="ps-img" src="${esc(socialImg)}" alt="" loading="lazy" onerror="this.style.display='none';this.parentElement.querySelector('.ps-img-fallback').classList.remove('hidden');" /><div class="ps-img ps-img-fallback hidden">Image failed to load</div>`
     : `<div class="ps-img ps-img--empty">No image</div>`;
   s.innerHTML = `
     ${imgHtml}
     <div class="ps-body">
-      <div class="ps-site">${esc(host)}</div>
+      <div class="ps-site">${esc(socialSite)}</div>
       <div class="ps-title">${esc(socialTitle)}</div>
       <div class="ps-desc">${esc(socialDesc)}</div>
     </div>
   `;
   socialPreviewEl.appendChild(s);
+}
+
+// Device previews
+function psiScreenshot(psiData) {
+  const lhr = psiData && psiData.lighthouseResult;
+  const audit = lhr && lhr.audits && lhr.audits["final-screenshot"];
+  if (audit) {
+    if (audit.details && audit.details.data) return audit.details.data;
+    if (audit.details && Array.isArray(audit.details.items) && audit.details.items[0] && audit.details.items[0].data) return audit.details.items[0].data;
+    if (audit.screenshot && audit.screenshot.data) return audit.screenshot.data;
+  }
+  if (lhr && lhr.fullPageScreenshot && lhr.fullPageScreenshot.screenshot && lhr.fullPageScreenshot.screenshot.data) return lhr.fullPageScreenshot.screenshot.data;
+  return null;
+}
+
+function renderDevicePreviews(result) {
+  if (!devicePreviewEl) return;
+  const mobileShot = result && result.psiMobile ? psiScreenshot(result.psiMobile) : null;
+  const desktopShot = result && result.psiDesktop ? psiScreenshot(result.psiDesktop) : null;
+  const url = result ? result.url : "";
+  devicePreviewEl.dataset.mobile = mobileShot || "";
+  devicePreviewEl.dataset.desktop = desktopShot || "";
+  devicePreviewEl.dataset.tablet = "https://s.wordpress.com/mshots/v1/" + encodeURIComponent(url) + "?w=768&h=1024";
+  devicePreviewEl.dataset.url = url;
+  drawDevice(currentDevice);
+}
+
+function drawDevice(device) {
+  if (!devicePreviewEl) return;
+  const mobileShot = devicePreviewEl.dataset.mobile || "";
+  const desktopShot = devicePreviewEl.dataset.desktop || "";
+  const tabletUrl = devicePreviewEl.dataset.tablet || "";
+  const url = devicePreviewEl.dataset.url || "";
+  let html = "";
+  if (device === "mobile") {
+    if (mobileShot) {
+      html = `<div class="frame frame--phone"><div class="frame-screen"><img src="${esc(mobileShot)}" alt="Mobile screenshot of ${esc(url)}" /></div></div><p class="device-caption">Mobile capture from PageSpeed Insights.</p>`;
+    } else {
+      html = `<div class="frame frame--phone"><div class="frame-screen frame-screen--empty">Screenshot not available — PageSpeed did not return a mobile final screenshot.</div></div>`;
+    }
+  } else if (device === "tablet") {
+    html = `<div class="frame frame--tablet"><div class="frame-screen"><img src="${esc(tabletUrl)}" alt="Tablet screenshot of ${esc(url)}" loading="lazy" onerror="this.style.display='none';this.parentElement.innerHTML='<div class=\\'frame-screen--empty\\'>Screenshot not available — capture failed or timed out.</div>';" /></div></div><p class="device-caption">Capture at 768px width via WordPress mshots. May take a moment to load.</p>`;
+  } else {
+    if (desktopShot) {
+      html = `<div class="frame frame--laptop"><div class="frame-screen"><img src="${esc(desktopShot)}" alt="Desktop screenshot of ${esc(url)}" /></div><div class="frame-base"></div></div><p class="device-caption">Desktop capture from PageSpeed Insights.</p>`;
+    } else {
+      html = `<div class="frame frame--laptop"><div class="frame-screen frame-screen--empty">Screenshot not available — PageSpeed did not return a desktop final screenshot.</div><div class="frame-base"></div></div>`;
+    }
+  }
+  devicePreviewEl.innerHTML = html;
+}
+
+document.querySelectorAll(".device-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".device-tab").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentDevice = btn.getAttribute("data-device") || "mobile";
+    drawDevice(currentDevice);
+  });
+});
+
+// AI readiness render
+function renderAiReadiness(ar) {
+  if (!aiReadinessEl) return;
+  if (!ar) {
+    aiReadinessEl.innerHTML = `<p class="panel-sub">AI readiness unavailable.</p>`;
+    return;
+  }
+  const bots = ar.bots || {};
+  const botRows = ar.botList.map((bot) => {
+    const r = bots[bot] || { status: "not mentioned", via: "default", rule: null };
+    const statusClass = r.status === "blocked" ? "fail" : r.status === "allowed" ? "ok" : "na";
+    const extra = r.via !== "explicit" ? (r.via === "wildcard" ? "via wildcard" : "not mentioned in robots.txt") : (r.rule || "");
+    return `<div class="site-check ${statusClass}"><span class="label">${esc(bot)}</span><span class="value">${esc(r.status)}</span>${extra ? `<span class="extra">${esc(extra)}</span>` : ""}</div>`;
+  }).join("");
+
+  const llms = ar.llmsTxt || {};
+  const llmsFull = ar.llmsFullTxt || {};
+  const sem = ar.semantic || {};
+  const idx = ar.indexability || {};
+
+  const types = (ar.structuredTypes || []).length ? ar.structuredTypes.join(", ") : "None found";
+
+  aiReadinessEl.innerHTML = `
+    <div class="ai-verdict">${esc(ar.verdict || "")}</div>
+    <div class="site-check-group">
+      <h4>robots.txt AI bots</h4>
+      ${botRows}
+    </div>
+    <div class="site-check-group">
+      <h4>llms.txt</h4>
+      <div class="site-check ${llms.present ? "ok" : "na"}"><span class="label">llms.txt</span><span class="value">${llms.present ? "Present" : "Missing"}</span>${llms.present ? `<span class="extra">${esc(llms.url)} (${llms.size} bytes)</span>` : ""}</div>
+      <div class="site-check ${llmsFull.present ? "ok" : "na"}"><span class="label">llms-full.txt</span><span class="value">${llmsFull.present ? "Present" : "Missing"}</span>${llmsFull.present ? `<span class="extra">${esc(llmsFull.url)} (${llmsFull.size} bytes)</span>` : ""}</div>
+    </div>
+    <div class="site-check-group">
+      <h4>Semantic HTML</h4>
+      <div class="site-check ${sem.hasMain ? "ok" : "fail"}"><span class="label">main element</span><span class="value">${sem.hasMain ? "Present" : "Missing"}</span></div>
+      <div class="site-check ${sem.hasArticle ? "ok" : "na"}"><span class="label">article element</span><span class="value">${sem.hasArticle ? "Present" : "Missing"}</span></div>
+      <div class="site-check ${sem.hasHeader ? "ok" : "na"}"><span class="label">header element</span><span class="value">${sem.hasHeader ? "Present" : "Missing"}</span></div>
+      <div class="site-check ${sem.hasNav ? "ok" : "na"}"><span class="label">nav element</span><span class="value">${sem.hasNav ? "Present" : "Missing"}</span></div>
+      <div class="site-check"><span class="label">Headings</span><span class="value">${sem.headings || 0}</span><span class="extra">h1: ${sem.h1Count || 0}, h2: ${sem.h2Count || 0}, h3: ${sem.h3Count || 0}</span></div>
+      <div class="site-check"><span class="label">Word count</span><span class="value">${sem.wordCount || 0}</span></div>
+      <div class="site-check"><span class="label">Text-to-HTML ratio</span><span class="value">${sem.textToHtmlRatio || 0}%</span></div>
+    </div>
+    <div class="site-check-group">
+      <h4>Structured data types</h4>
+      <div class="site-check"><span class="label">Types found</span><span class="value">${esc(types)}</span></div>
+    </div>
+    <div class="site-check-group">
+      <h4>Indexability</h4>
+      <div class="site-check ${idx.noindex ? "fail" : "ok"}"><span class="label">noindex</span><span class="value">${idx.noindex ? "Yes (noindex)" : "No"}</span>${idx.metaRobots ? `<span class="extra">meta robots: ${esc(idx.metaRobots)}</span>` : ""}</div>
+      <div class="site-check"><span class="label">X-Robots-Tag</span><span class="value">${idx.xRobotsTag ? esc(idx.xRobotsTag) : "Not set"}</span></div>
+      <div class="site-check"><span class="label">Canonical</span><span class="value">${idx.canonical ? "Present" : "Missing"}</span>${idx.canonical ? `<span class="extra">${esc(idx.canonical)}</span>` : ""}</div>
+    </div>
+  `;
+}
+
+// Pages count render
+function renderPagesCount(sm) {
+  if (!pagesCountEl) return;
+  if (!sm || !sm.present) {
+    pagesCountEl.innerHTML = `<p class="panel-sub">No sitemap found. Page count not available.</p>`;
+    return;
+  }
+  const sample = (sm.sample || []).map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></li>`).join("");
+  pagesCountEl.innerHTML = `
+    <div class="site-check ok"><span class="label">Pages found</span><span class="value">${sm.count}</span><span class="extra">Sitemaps checked: ${sm.sitemapsChecked || 1}</span></div>
+    ${sm.url ? `<div class="site-check"><span class="label">Sitemap URL</span><span class="value">${esc(sm.url)}</span></div>` : ""}
+    ${sample ? `<div class="pages-sample"><h4>Sample URLs</h4><ul>${sample}</ul></div>` : ""}
+  `;
 }
 
 function renderFixes(lhr) {
@@ -418,7 +576,6 @@ function renderFixes(lhr) {
   });
   allFixes.sort((x, y) => (x.audit.score - y.audit.score) || (y.weight - x.weight));
 
-  // Top 3 quick wins
   if (allFixes.length) {
     quickWinsEl.classList.remove("hidden");
     const top = allFixes.slice(0, 3);
@@ -543,15 +700,8 @@ function renderPsi(data, url) {
     gradeBadgeEl.className = "grade-badge " + scoreClass(avg);
     gradeBadgeEl.setAttribute("aria-label", "Grade " + g.grade);
   }
-  // grade sentence
-  let gradeSentence = $("#gradeSentence");
-  if (!gradeSentence) {
-    gradeSentence = document.createElement("p");
-    gradeSentence.id = "gradeSentence";
-    gradeSentence.className = "grade-sentence";
-    scoreSummary.insertAdjacentElement("afterend", gradeSentence);
-  }
-  gradeSentence.textContent = g.sentence;
+  const gradeSentence = $("#gradeSentence");
+  if (gradeSentence) gradeSentence.textContent = g.sentence;
 
   document.querySelectorAll(".score-card").forEach((card) => {
     const key = card.getAttribute("data-cat");
@@ -585,15 +735,19 @@ form.addEventListener("submit", async (e) => {
   checkBtn.disabled = true;
   setProgress(10, "Checking…");
 
-  let psiData = null;
-  let psiErr = null;
+  let psiMobile = null;
+  let psiDesktop = null;
+  let psiMobileErr = null;
+  let psiDesktopErr = null;
   let siteData = null;
   let siteErr = null;
 
-  const psiPromise = runPsi(url, strategy)
-    .then((d) => { psiData = d; })
-    .catch((err) => { psiErr = err; });
-
+  const mobilePromise = runPsi(url, "mobile")
+    .then((d) => { psiMobile = d; })
+    .catch((err) => { psiMobileErr = err; });
+  const desktopPromise = runPsi(url, "desktop")
+    .then((d) => { psiDesktop = d; })
+    .catch((err) => { psiDesktopErr = err; });
   const sitePromise = runSiteCheck(url)
     .then((d) => { siteData = d; })
     .catch((err) => { siteErr = err; });
@@ -604,16 +758,19 @@ form.addEventListener("submit", async (e) => {
     setProgress(progressVal, "Checking…");
   }, 400);
 
-  await Promise.all([psiPromise, sitePromise]);
+  await Promise.all([mobilePromise, desktopPromise, sitePromise]);
   clearInterval(ticker);
   setProgress(100, "Done");
 
   if (siteData) renderSiteChecks(siteData);
   else siteChecksEl.innerHTML = `<p class="panel-sub">Site check failed: ${esc(siteErr ? siteErr.message : "unknown error")}</p>`;
 
+  const psiData = strategy === "desktop" ? psiDesktop : psiMobile;
+  const psiErr = strategy === "desktop" ? psiDesktopErr : psiMobileErr;
+
   if (psiData) {
     try { renderPsi(psiData, url); }
-    catch (err) { psiErr = err; }
+    catch (err) { /* ignore */ }
   }
 
   if (!psiData && psiErr) {
@@ -646,8 +803,13 @@ form.addEventListener("submit", async (e) => {
     results.prepend(note);
   }
 
-  lastResult = { psiData: psiData, siteData: siteData, url: url, strategy: strategy };
-  if (siteData) renderPreviews(siteData, url);
+  lastResult = { psiData: psiData, psiMobile: psiMobile, psiDesktop: psiDesktop, siteData: siteData, url: url, strategy: strategy };
+  if (siteData) {
+    renderPreviews(siteData, url);
+    renderAiReadiness(siteData.aiReadiness);
+    renderPagesCount(siteData.sitemap);
+  }
+  renderDevicePreviews(lastResult);
   results.classList.remove("hidden");
   if (psiData) {
     try {
@@ -673,7 +835,6 @@ form.addEventListener("submit", async (e) => {
 
 $("#savePdfBtn").addEventListener("click", () => window.print());
 
-// Filter tabs
 document.querySelectorAll(".filter-tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".filter-tab").forEach((b) => b.classList.remove("active"));
@@ -689,7 +850,6 @@ if (fixSearchEl) {
   });
 }
 
-// Grade helper
 function gradeInfo(score) {
   if (score >= 95) return { grade: "A+", sentence: "Excellent work — your site is in great shape." };
   if (score >= 90) return { grade: "A", sentence: "Strong results. A few tweaks and you are top tier." };
@@ -716,7 +876,7 @@ function countUp(el, target, duration) {
 }
 
 function celebrate() {
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.matchMedia && window.matchMedia("(prefers-color-scheme: reduce)").matches) return;
   const container = document.createElement("div");
   container.className = "celebration";
   document.body.appendChild(container);
@@ -736,7 +896,6 @@ function celebrate() {
   setTimeout(() => container.remove(), 2500);
 }
 
-// Action row handlers
 $("#copyReportBtn") && $("#copyReportBtn").addEventListener("click", async () => {
   const btn = $("#copyReportBtn");
   const text = buildReportText();
@@ -810,6 +969,8 @@ function buildReportText() {
     lines.push("Final is HTTPS: " + (d.https && d.https.finalIsHttps));
     lines.push("Broken links: " + ((d.brokenLinks || []).length));
     lines.push("Missing alt (images): " + ((d.images && d.images.missingAlt) || 0) + " of " + ((d.images && d.images.total) || 0));
+    if (d.sitemap) lines.push("Pages (sitemap): " + (d.sitemap.count || 0));
+    if (d.aiReadiness) lines.push("AI readiness verdict: " + (d.aiReadiness.verdict || ""));
   }
   lines.push("");
   lines.push("Top fixes:");
@@ -821,7 +982,6 @@ function buildReportText() {
   return lines.join("\n");
 }
 
-// Mini header on scroll
 function updateMiniHeader() {
   if (!miniHeader) return;
   const resultsEl = $("#results");
@@ -830,3 +990,5 @@ function updateMiniHeader() {
   else miniHeader.classList.add("hidden");
 }
 window.addEventListener("scroll", updateMiniHeader, { passive: true });
+
+// "Copy share preview" not needed; keep social card as is.
