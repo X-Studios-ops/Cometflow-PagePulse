@@ -24,16 +24,16 @@
     {
       label: "Integrations",
       items: [
-        { id: "sec-gsc", text: "Google Search Console", dot: "gsc" },
-        { id: "sec-ga", text: "Google Analytics", dot: "ga" },
-        { id: "sec-github", text: "GitHub", dot: "github" }
+        { href: "integrations.html#connect", text: "Connect accounts" },
+        { href: "integrations.html#gsc", text: "Google Search Console", dot: "gsc" },
+        { href: "integrations.html#ga", text: "Google Analytics", dot: "ga" },
+        { href: "integrations.html#github", text: "GitHub", dot: "github" }
       ]
     },
     {
       label: "Tools",
       items: [
         { id: "sec-aiexplain", text: "AI explain", dot: "ai" },
-        { id: "sec-connect", text: "Connect accounts" },
         { id: "manualReview", text: "Manual review" }
       ]
     }
@@ -149,18 +149,22 @@
       wrap.appendChild(el("p", "pp-nav-label", g.label));
       g.items.forEach(function (item) {
         var a = el("a");
-        a.href = "#" + item.id;
-        a.setAttribute("data-target", item.id);
+        if (item.href) {
+          a.href = item.href;
+        } else {
+          a.href = "#" + item.id;
+          a.setAttribute("data-target", item.id);
+          a.addEventListener("click", function (e) {
+            e.preventDefault();
+            goTo(item.id);
+          });
+        }
         if (item.dot) {
           var dot = el("span", "pp-dot");
           dot.setAttribute("data-dot", item.dot);
           a.appendChild(dot);
         }
         a.appendChild(el("span", "label", item.text));
-        a.addEventListener("click", function (e) {
-          e.preventDefault();
-          goTo(item.id);
-        });
         wrap.appendChild(a);
       });
       nav.appendChild(wrap);
