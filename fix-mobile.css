@@ -38,3 +38,19 @@
     overflow-x: auto;
   }
 }
+
+/* Pass 9: keep the phone header on one line with room for the Dark button. */
+@media (max-width: 480px) {
+  body .header-inner .brand { gap: 8px; }
+  body .header-inner .brand h1 {
+    font-size: 15px !important;
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body .header-inner .theme-toggle {
+    padding: 7px 9px !important;
+    font-size: 13px;
+  }
+  body .header-inner .pp-nav-toggle { margin-right: 0; }
+}
