@@ -24,6 +24,15 @@
     </div>
   </header>
 
+  <div id="miniHeader" class="mini-header hidden" aria-hidden="true">
+    <div class="container mini-header-inner">
+      <span class="mini-brand">Cometflow PagePulse</span>
+      <span id="miniScore" class="mini-score">—</span>
+      <span id="miniGrade" class="mini-grade"></span>
+      <span id="miniUrl" class="mini-url"></span>
+    </div>
+  </div>
+
   <main class="container">
     <section class="hero">
       <h2>Check any website in seconds</h2>
@@ -63,6 +72,7 @@
             <span id="overallScore" class="score-number">—</span>
             <span class="score-label">Overall</span>
           </div>
+          <div id="gradeBadge" class="grade-badge" aria-label="Grade"></div>
         </div>
         <div class="score-meta">
           <p id="scoreSummary" class="score-summary"></p>
@@ -104,13 +114,40 @@
       </section>
 
       <section class="panel">
+        <h3>Previews</h3>
+        <p class="panel-sub">How your page's own tags may look to visitors. Previews only, not live results.</p>
+        <div class="previews-grid">
+          <div class="preview-card">
+            <h4 class="preview-title-label">Google search result</h4>
+            <div id="googlePreview" class="preview-google"></div>
+          </div>
+          <div class="preview-card">
+            <h4 class="preview-title-label">Social card</h4>
+            <div id="socialPreview" class="preview-social"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
         <h3>Failed audits</h3>
         <p class="panel-sub">Grouped by category, most serious first. Each item has a plain-language fix and a copyable prompt.</p>
+        <div id="quickWins" class="quick-wins hidden"></div>
+        <div class="fix-toolbar">
+          <div class="filter-tabs" role="tablist" aria-label="Filter fixes">
+            <button type="button" class="filter-tab active" data-filter="all">All</button>
+            <button type="button" class="filter-tab" data-filter="serious">Serious</button>
+            <button type="button" class="filter-tab" data-filter="minor">Minor</button>
+          </div>
+          <input id="fixSearch" type="search" class="fix-search" placeholder="Search fixes…" aria-label="Search fixes" />
+        </div>
         <div id="fixList" class="fix-list"></div>
       </section>
 
       <div class="actions-row">
         <button type="button" id="savePdfBtn" class="btn-secondary">Save as PDF</button>
+        <button type="button" id="copyReportBtn" class="btn-secondary">Copy report</button>
+        <button type="button" id="shareBtn" class="btn-secondary">Share</button>
+        <button type="button" id="downloadJsonBtn" class="btn-secondary">Download JSON</button>
       </div>
     </section>
 
