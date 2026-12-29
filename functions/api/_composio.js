@@ -3,8 +3,22 @@
 
 const BASE = "https://backend.composio.dev/api/v3.1";
 
+// Clean up keys pasted into Cloudflare with the variable name still in front,
+// e.g. "COMPOSIO_API_KEY=ak_..." or " COMPOSIO_API_KEY = ak_...".
+function cleanKey(raw) {
+  let key = String(raw == null ? "" : raw).trim();
+  if (!key) return null;
+  if (key.startsWith("\"") || key.startsWith("'")) key = key.slice(1);
+  if (key.endsWith("\"") || key.endsWith("'")) key = key.slice(0, -1);
+  key = key.trim();
+  const prefix = /^COMPOSIO_API_KEY\s*=\s*/i;
+  if (prefix.test(key)) key = key.replace(prefix, "").trim();
+  if (!key) return null;
+  return key;
+}
+
 export function getApiKey(env) {
-  return (env && env.COMPOSIO_API_KEY) || null;
+  return cleanKey(env && env.COMPOSIO_API_KEY);
 }
 
 export function noKeyResponse() {
@@ -64,7 +78,7 @@ export function classifyError(e) {
   if (e.message === "NO_KEY") return "COMPOSIO_API_KEY is not configured on the server.";
   const msg = e.message || "Unknown error.";
   const lower = msg.toLowerCase();
-  if (e.kind === "auth") return "Composio authentication failed. Check the API key or permissions.";
+  if (e.kind === "auth") return "The server key looks wrong. The value must be only your ak_... key, without the variable name in front. Check COMPOSIO_API_KEY in Cloudflare.";
   if (e.kind === "ratelimit") return "Rate limit reached. Try again later.";
   if (e.kind === "timeout") return "Request timed out. Try again.";
   if (e.kind === "network") return "Could not reach Composio. Check your connection.";
