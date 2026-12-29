@@ -5,7 +5,7 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 ## Stack
 
 - HTML, CSS, vanilla JavaScript
-- Cloudflare Pages Functions (`functions/api/check.js`, `functions/api/psi.js`)
+- Cloudflare Pages Functions (`functions/api/check.js`, `functions/api/psi.js`, `functions/api/fetchable.js`)
 - No database, no login, no build step
 
 ## Files
@@ -15,6 +15,7 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 - `app.js` — client logic (PageSpeed proxy + site check)
 - `functions/api/check.js` — serverless site checker
 - `functions/api/psi.js` — PageSpeed Insights proxy (key from env)
+- `functions/api/fetchable.js` — sampled fetchable-pages checker
 - `README.md` — this file
 
 ## What /api/check returns
@@ -105,3 +106,24 @@ URLs and results are not stored. Checks run on demand.
 ## Credit
 
 By Pratyush Ranjan Roul
+
+## Bring-your-own-key (AI explain)
+
+The "AI explain this report" card lets the user paste their own Google Gemini or OpenRouter API key. The key is stored in the browser's localStorage only. It is never sent to our server, never logged, and never written into functions/. The browser calls the provider endpoint directly. This is a deliberate tradeoff: it keeps the service free and avoids storing secrets, but the key is visible to anyone with access to that browser profile. Treat it as a low-scope key and remove it when done.
+
+Get a free key:
+- Gemini: https://aistudio.google.com/apikey
+- OpenRouter: https://openrouter.ai/keys
+
+## GitHub connect
+
+The "Connect GitHub" card accepts a personal access token (fine-grained or classic, read-only). It stays in the browser's localStorage only and calls api.github.com directly. To use it:
+1. Go to github.com/settings/tokens.
+2. Create a fine-grained or classic token with read-only access to your repositories (and organization repositories you can access).
+3. Paste it into the card and click "Save token".
+
+The token is never sent to our server. Remove it from the card when finished.
+
+## Fetchable pages
+
+The "Pages Google can fetch" check samples up to 15 URLs from the sitemap and checks status code, robots.txt blocks for Googlebot, noindex meta or X-Robots-Tag, and canonical pointing elsewhere. It reports how many can be fetched. It is not the number already indexed in Google; that requires a connected Google Search Console account (the "Connect Search Console" button is disabled with "coming next").
