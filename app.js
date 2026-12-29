@@ -18,9 +18,23 @@ const scoreUrl = $("#scoreUrl");
 const metricsEl = $("#metrics");
 const siteChecksEl = $("#siteChecks");
 const fixListEl = $("#fixList");
+const quickWinsEl = $("#quickWins");
+const fixSearchEl = $("#fixSearch");
+const googlePreviewEl = $("#googlePreview");
+const socialPreviewEl = $("#socialPreview");
+const gradeBadgeEl = $("#gradeBadge");
+const miniHeader = $("#miniHeader");
+const miniScore = $("#miniScore");
+const miniGrade = $("#miniGrade");
+const miniUrl = $("#miniUrl");
 const manualReviewBtn = $("#manualReviewBtn");
 
 manualReviewBtn.href = CONTACT_LINK;
+
+let lastResult = null;
+let allFixes = [];
+let currentFilter = "all";
+let currentSearch = "";
 
 // Dark mode toggle
 const themeToggle = $("#themeToggle");
@@ -143,7 +157,7 @@ function renderMetrics(lhr) {
 
 function siteCheckRow(label, value, ok, extra) {
   const div = document.createElement("div");
-  div.className = "site-check " + (ok ? "ok" : "fail");
+  div.className = "site-check " + (ok === true ? "ok" : ok === false ? "fail" : "na");
   div.innerHTML = `<span class="label">${esc(label)}</span><span class="value">${esc(value)}</span>${extra ? `<span class="extra">${esc(extra)}</span>` : ""}`;
   return div;
 }
@@ -220,46 +234,85 @@ function renderSiteChecks(data) {
   imgRows.push(siteCheckRow("Missing alt text", String(im.missingAlt || 0), (im.missingAlt || 0) === 0, (im.missingAlt || 0) + " of " + (im.total || 0)));
   siteChecksEl.appendChild(siteCheckGroup("Images", imgRows));
 
-  // Security headers
-  const headers = data.securityHeaders || {};
-  const secRows = [];
-  const headerList = [
-    ["HSTS", headers.hsts],
-    ["CSP", headers.csp],
-    ["X-Content-Type-Options", headers.xContentTypeOptions],
-    ["X-Frame-Options", headers.xFrameOptions],
-    ["Referrer-Policy", headers.referrerPolicy],
-  ];
-  headerList.forEach(([name, info]) => {
-    const ok = !!(info && info.present);
-    secRows.push(siteCheckRow(name, ok ? "Present" : "Missing", ok, ok && info.value ? info.value : ""));
-  });
-  siteChecksEl.appendChild(siteCheckGroup("Security headers", secRows));
-
-  // Caching
-  const c = data.caching || {};
-  const cacheRows = [];
-  cacheRows.push(siteCheckRow("Cache-Control", c.cacheControl ? "Present" : "Missing", !!c.cacheControl, c.cacheControl || ""));
-  cacheRows.push(siteCheckRow("Content-Encoding", c.contentEncoding ? "Present" : "Missing", !!c.contentEncoding, c.contentEncoding || ""));
-  siteChecksEl.appendChild(siteCheckGroup("Caching & compression", cacheRows));
-
-  // Site files
-  const fileRows = [];
-  fileRows.push(siteCheckRow("sitemap.xml", data.sitemap && data.sitemap.present ? "Present" : "Missing", !!(data.sitemap && data.sitemap.present), data.sitemap && data.sitemap.url ? data.sitemap.url : ""));
-  fileRows.push(siteCheckRow("Favicon", data.favicon && data.favicon.present ? "Present" : "Missing", !!(data.favicon && data.favicon.present), data.favicon && data.favicon.url ? data.favicon.url : ""));
-  fileRows.push(siteCheckRow("robots.txt", data.robots && data.robots.present ? "Present" : "Missing", !!(data.robots && data.robots.present), data.robots && data.robots.url ? data.robots.url : ""));
-  if (data.robots && data.robots.present) {
-    fileRows.push(siteCheckRow("robots.txt blocks page", data.robots.blocksPage ? "Yes" : "No", !data.robots.blocksPage, ""));
+  // Structured data
+  const sd = data.structuredData || {};
+  const sdRows = [];
+  sdRows.push(siteCheckRow("JSON-LD blocks", String(sd.count || 0), true, (sd.types || []).join(", ")));
+  if (sd.failed) {
+    const div = document.createElement("div");
+    div.className = "site-check fail";
+    div.innerHTML = `<span class="label">Invalid JSON-LD</span><span class="value">${esc(sd.failed)}</span>`;
+    sdRows.push(div);
   }
-  siteChecksEl.appendChild(siteCheckGroup("Site files", fileRows));
+  if (sd.blocks && sd.blocks.length) {
+    sd.blocks.forEach((b) => {
+      if (b.ok) return;
+      const div = document.createElement("div");
+      div.className = "site-check fail";
+      div.innerHTML = `<span class="label">JSON-LD parse error</span><span class="value">${esc(b.error || "invalid")}</span>`;
+      sdRows.push(div);
+    });
+  }
+  siteChecksEl.appendChild(siteCheckGroup("Structured data", sdRows));
 
-  // Open Graph
-  const og = data.openGraph || {};
-  const ogRows = [];
-  ogRows.push(siteCheckRow("Open Graph title", og.title ? "Present" : "Missing", !!og.title, og.title || ""));
-  ogRows.push(siteCheckRow("Open Graph description", og.description ? "Present" : "Missing", !!og.description, og.description || ""));
-  ogRows.push(siteCheckRow("Open Graph image", og.image ? "Present" : "Missing", !!og.image, og.image || ""));
-  siteChecksEl.appendChild(siteCheckGroup("Open Graph", ogRows));
+  // Tech signals
+  const ts = data.techSignals || {};
+  const tsRows = [];
+  tsRows.push(siteCheckRow("Server", ts.server ? "Present" : "Not sent", !!ts.server, ts.server || ""));
+  tsRows.push(siteCheckRow("CDN headers", (ts.cdn && ts.cdn.length) ? (ts.cdn.length + " found") : "None", !!(ts.cdn && ts.cdn.length), (ts.cdn || []).map((c) => c.header).join(", ")));
+  tsRows.push(siteCheckRow("Analytics / tags", (ts.analytics && ts.analytics.length) ? ts.analytics.join(", ") : "None found", true, ""));
+  tsRows.push(siteCheckRow("Generator", ts.generator ? "Present" : "Not set", !!ts.generator, ts.generator || ""));
+  tsRows.push(siteCheckRow("Framework hints", (ts.frameworkHints && ts.frameworkHints.length) ? ts.frameworkHints.join(", ") : "None", true, "hints only"));
+  tsRows.push(siteCheckRow("HTTP protocol", ts.protocol ? ts.protocol : "Not exposed", !!ts.protocol, ts.protocol ? "" : (ts.protocolNote || "")));
+  siteChecksEl.appendChild(siteCheckGroup("Tech signals", tsRows));
+
+  // HSTS quality
+  const hq = data.hstsQuality || {};
+  const hstsRows = [];
+  hstsRows.push(siteCheckRow("HSTS max-age", hq.present ? (hq.maxAge != null ? hq.maxAge + " s" : "Missing") : "Not present", !!hq.longEnough, hq.longEnough ? "long enough" : (hq.present ? "too short" : "")));
+  hstsRows.push(siteCheckRow("includeSubDomains", hq.includeSubDomains ? "Yes" : "No", !!hq.includeSubDomains, ""));
+  hstsRows.push(siteCheckRow("preload", hq.preload ? "Yes" : "No", !!hq.preload, ""));
+  siteChecksEl.appendChild(siteCheckGroup("HSTS quality", hstsRows));
+
+  // Cookies
+  const ck = data.cookies || {};
+  const ckRows = [];
+  ckRows.push(siteCheckRow("Set-Cookie count", String(ck.total || 0), true, ""));
+  ckRows.push(siteCheckRow("Unsafe cookies", (ck.unsafe && ck.unsafe.length) ? (ck.unsafe.length + " unsafe") : "None", !(ck.unsafe && ck.unsafe.length), (ck.unsafe || []).map((c) => c.name + " (Secure=" + c.secure + ", SameSite=" + c.sameSite + ")").join(", ")));
+  siteChecksEl.appendChild(siteCheckGroup("Cookie safety", ckRows));
+
+  // Canonical consistency
+  const cc = data.canonicalConsistency || {};
+  const ccRows = [];
+  ccRows.push(siteCheckRow("Canonical present", cc.present ? "Yes" : "No", !!cc.present, cc.canonical || ""));
+  ccRows.push(siteCheckRow("Canonical matches final URL", cc.present ? (cc.matchesFinal ? "Yes" : "No") : "n/a", cc.present ? !!cc.matchesFinal : null, cc.finalUrl || ""));
+  siteChecksEl.appendChild(siteCheckGroup("Canonical & trailing slash", ccRows));
+
+  // Language validity
+  const lv = data.langValidity || {};
+  const langRows = [];
+  langRows.push(siteCheckRow("Lang value", lv.present ? lv.value : "Missing", lv.present ? !!lv.valid : false, lv.valid === null ? "" : (lv.valid ? "looks valid" : "looks invalid")));
+  siteChecksEl.appendChild(siteCheckGroup("Language", langRows));
+
+  // Duplicate tags
+  const dup = (data.seo && data.seo.duplicates) || {};
+  const dupRows = [];
+  dupRows.push(siteCheckRow("title tags", String(dup.titleCount != null ? dup.titleCount : 0), (dup.titleCount || 0) <= 1, ""));
+  dupRows.push(siteCheckRow("meta description tags", String(dup.metaDescriptionCount != null ? dup.metaDescriptionCount : 0), (dup.metaDescriptionCount || 0) <= 1, ""));
+  dupRows.push(siteCheckRow("canonical tags", String(dup.canonicalCount != null ? dup.canonicalCount : 0), (dup.canonicalCount || 0) <= 1, ""));
+  dupRows.push(siteCheckRow("h1 tags", String(dup.h1Count != null ? dup.h1Count : (data.seo && data.seo.h1Count)), (data.seo && data.seo.h1Count) === 1, ""));
+  siteChecksEl.appendChild(siteCheckGroup("Duplicate tags", dupRows));
+
+  // Certificate
+  const cert = data.certificate || {};
+  const certRows = [];
+  certRows.push(siteCheckRow("Certificate details", cert.checked ? "Checked" : "Not checked", cert.checked ? true : null, cert.reason || ""));
+  if (cert.checked) {
+    certRows.push(siteCheckRow("Days until expiry", cert.daysUntilExpiry != null ? String(cert.daysUntilExpiry) : "n/a", (cert.daysUntilExpiry || 0) > 0, ""));
+    certRows.push(siteCheckRow("Issuer", cert.issuer || "n/a", !!cert.issuer, ""));
+    certRows.push(siteCheckRow("TLS version", cert.tlsVersion || "n/a", !!cert.tlsVersion, ""));
+  }
+  siteChecksEl.appendChild(siteCheckGroup("HTTPS certificate", certRows));
 
   // Mixed content
   if (data.mixedContent) {
@@ -293,72 +346,146 @@ function renderSiteChecks(data) {
   }
 }
 
+function renderPreviews(data, url) {
+  if (!googlePreviewEl || !socialPreviewEl) return;
+  googlePreviewEl.innerHTML = "";
+  socialPreviewEl.innerHTML = "";
+
+  const seo = (data && data.seo) || {};
+  const og = (data && data.openGraph) || {};
+  const finalUrl = (data && data.finalUrl) || url;
+  let host = "";
+  try { host = new URL(finalUrl).hostname; } catch (e) { host = finalUrl; }
+
+  const title = seo.title || og.title || "Untitled page";
+  const desc = seo.description || og.description || "No meta description found.";
+  const path = finalUrl.replace(/^https?:\/\//, "");
+
+  const g = document.createElement("div");
+  g.className = "preview-google-inner";
+  g.innerHTML = `
+    <div class="pg-url">${esc(host)} › ${esc(path.length > 60 ? path.slice(0, 60) + "…" : path)}</div>
+    <div class="pg-title">${esc(title)}</div>
+    <div class="pg-desc">${esc(desc)}</div>
+  `;
+  googlePreviewEl.appendChild(g);
+
+  const socialTitle = og.title || seo.title || "Untitled page";
+  const socialDesc = og.description || seo.description || "No description found.";
+  const socialImg = og.image || "";
+  const s = document.createElement("div");
+  s.className = "preview-social-inner";
+  const imgHtml = socialImg
+    ? `<img class="ps-img" src="${esc(socialImg)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.classList.add('no-img');" />`
+    : `<div class="ps-img ps-img--empty">No image</div>`;
+  s.innerHTML = `
+    ${imgHtml}
+    <div class="ps-body">
+      <div class="ps-site">${esc(host)}</div>
+      <div class="ps-title">${esc(socialTitle)}</div>
+      <div class="ps-desc">${esc(socialDesc)}</div>
+    </div>
+  `;
+  socialPreviewEl.appendChild(s);
+}
+
 function renderFixes(lhr) {
   fixListEl.innerHTML = "";
+  quickWinsEl.innerHTML = "";
+  quickWinsEl.classList.add("hidden");
+  allFixes = [];
   if (!lhr) {
     fixListEl.innerHTML = `<p class="panel-sub">PageSpeed results unavailable, so no audits to show.</p>`;
     return;
   }
   const cats = lhr.categories || {};
   const audits = lhr.audits || {};
-  const failedByCat = {};
-  Object.keys(cats).forEach((key) => {
+  const catOrder = ["performance", "accessibility", "best-practices", "seo"];
+  catOrder.forEach((key) => {
     const cat = cats[key];
     if (!cat || !cat.auditRefs) return;
-    const failed = [];
     cat.auditRefs.forEach((ref) => {
       const a = audits[ref.id];
       if (!a) return;
       if (a.score === null || a.score === undefined) return;
       if (a.scoreDisplayMode === "informative") return;
       if (a.score >= 1) return;
-      failed.push({ id: ref.id, audit: a, weight: ref.weight || 0 });
-    });
-    failed.sort((x, y) => (x.audit.score - y.audit.score) || (y.weight - x.weight));
-    if (failed.length) failedByCat[key] = { title: cat.title, failed };
-  });
-
-  const catOrder = ["performance", "accessibility", "best-practices", "seo"];
-  let any = false;
-  catOrder.forEach((key) => {
-    const g = failedByCat[key];
-    if (!g) return;
-    any = true;
-    g.failed.forEach((f) => {
-      const a = f.audit;
-      const item = document.createElement("details");
-      item.className = "fix-item";
-      const title = a.title || f.id;
-      const scorePct = a.score == null ? "" : Math.round(a.score * 100);
-      const plain = plainLanguageFix(f.id, a);
-      const prompt = buildFixPrompt(f.id, a, scoreUrl.textContent);
-      item.innerHTML = `
-        <summary><span class="fix-cat">${esc(g.title)}</span> ${esc(title)} ${scorePct !== "" ? "(" + scorePct + "%)" : ""}</summary>
-        <div class="fix-body">
-          <p class="fix-desc">${esc(a.description || "")}</p>
-          <p class="fix-plain"><strong>Fix:</strong> ${esc(plain)}</p>
-          <div class="fix-actions">
-            <button type="button" class="copy-prompt-btn">Copy fix prompt</button>
-          </div>
-        </div>
-      `;
-      const btn = item.querySelector(".copy-prompt-btn");
-      btn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(prompt);
-          btn.textContent = "Copied!";
-          setTimeout(() => (btn.textContent = "Copy fix prompt"), 1500);
-        } catch (e) {
-          btn.textContent = "Copy failed";
-        }
-      });
-      fixListEl.appendChild(item);
+      const plain = plainLanguageFix(ref.id, a);
+      const prompt = buildFixPrompt(ref.id, a, scoreUrl.textContent);
+      const serious = (a.score < 0.5) || ((ref.weight || 0) >= 5);
+      allFixes.push({ id: ref.id, catKey: key, catTitle: cat.title, audit: a, weight: ref.weight || 0, plain: plain, prompt: prompt, serious: serious });
     });
   });
+  allFixes.sort((x, y) => (x.audit.score - y.audit.score) || (y.weight - x.weight));
 
-  if (!any) {
-    fixListEl.innerHTML = `<p class="panel-sub">No failed audits found. Nice work!</p>`;
+  // Top 3 quick wins
+  if (allFixes.length) {
+    quickWinsEl.classList.remove("hidden");
+    const top = allFixes.slice(0, 3);
+    const wrap = document.createElement("div");
+    wrap.className = "quick-wins-inner";
+    const h = document.createElement("h4");
+    h.textContent = "Top 3 quick wins";
+    wrap.appendChild(h);
+    const list = document.createElement("ol");
+    list.className = "quick-wins-list";
+    top.forEach((f) => {
+      const li = document.createElement("li");
+      const title = f.audit.title || f.id;
+      li.innerHTML = `<strong>${esc(title)}</strong> <span class="qw-fix">${esc(f.plain)}</span>`;
+      list.appendChild(li);
+    });
+    wrap.appendChild(list);
+    quickWinsEl.appendChild(wrap);
   }
+
+  renderFixList();
+}
+
+function renderFixList() {
+  fixListEl.innerHTML = "";
+  let items = allFixes.slice();
+  if (currentFilter === "serious") items = items.filter((f) => f.serious);
+  if (currentFilter === "minor") items = items.filter((f) => !f.serious);
+  if (currentSearch.trim()) {
+    const q = currentSearch.trim().toLowerCase();
+    items = items.filter((f) => {
+      const t = ((f.audit.title || f.id) + " " + (f.audit.description || "") + " " + f.plain + " " + f.catTitle).toLowerCase();
+      return t.includes(q);
+    });
+  }
+  if (!items.length) {
+    fixListEl.innerHTML = `<p class="panel-sub">${allFixes.length ? "No fixes match your filter." : "No failed audits found. Nice work!"}</p>`;
+    return;
+  }
+  items.forEach((f) => {
+    const a = f.audit;
+    const item = document.createElement("details");
+    item.className = "fix-item";
+    const title = a.title || f.id;
+    const scorePct = a.score == null ? "" : Math.round(a.score * 100);
+    item.innerHTML = `
+      <summary><span class="fix-cat">${esc(f.catTitle)}</span> ${esc(title)} ${scorePct !== "" ? "(" + scorePct + "%)" : ""}</summary>
+      <div class="fix-body">
+        <p class="fix-desc">${esc(a.description || "")}</p>
+        <p class="fix-plain"><strong>Fix:</strong> ${esc(f.plain)}</p>
+        <div class="fix-actions">
+          <button type="button" class="copy-prompt-btn">Copy fix prompt</button>
+        </div>
+      </div>
+    `;
+    const btn = item.querySelector(".copy-prompt-btn");
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(f.prompt);
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy fix prompt"), 1500);
+      } catch (e) {
+        btn.textContent = "Copy failed";
+      }
+    });
+    fixListEl.appendChild(item);
+  });
 }
 
 function plainLanguageFix(id, audit) {
@@ -376,7 +503,7 @@ function plainLanguageFix(id, audit) {
     const text = String(audit.description).replace(/<[^>]*>/g, "").trim();
     return "Address this issue: " + text.slice(0, 180) + (text.length > 180 ? "…" : "");
   }
-  return "Review and fix this issue.";
+  return "Review and fix this audit item.";
 }
 
 function buildFixPrompt(id, audit, url) {
@@ -406,20 +533,37 @@ function renderPsi(data, url) {
   };
   const avg = Math.round((scores.performance + scores.accessibility + scores["best-practices"] + scores.seo) / 4);
 
-  overallScoreEl.textContent = avg;
+  countUp(overallScoreEl, avg, 1100);
   setRing(avg);
+  const g = gradeInfo(avg);
   scoreSummary.textContent = "Overall score " + avg + " / 100";
   scoreUrl.textContent = (data.id || url);
+  if (gradeBadgeEl) {
+    gradeBadgeEl.textContent = g.grade;
+    gradeBadgeEl.className = "grade-badge " + scoreClass(avg);
+    gradeBadgeEl.setAttribute("aria-label", "Grade " + g.grade);
+  }
+  // grade sentence
+  let gradeSentence = $("#gradeSentence");
+  if (!gradeSentence) {
+    gradeSentence = document.createElement("p");
+    gradeSentence.id = "gradeSentence";
+    gradeSentence.className = "grade-sentence";
+    scoreSummary.insertAdjacentElement("afterend", gradeSentence);
+  }
+  gradeSentence.textContent = g.sentence;
 
   document.querySelectorAll(".score-card").forEach((card) => {
     const key = card.getAttribute("data-cat");
     const n = scores[key];
-    card.querySelector(".card-num").textContent = n;
+    countUp(card.querySelector(".card-num"), n, 900);
     card.classList.remove("green", "yellow", "red");
     card.classList.add(scoreClass(n));
     const status = card.querySelector(".card-status");
     status.textContent = n >= 90 ? "Good" : n >= 50 ? "Needs work" : "Poor";
   });
+
+  if (avg >= 90) celebrate();
 
   renderMetrics(lhr);
   renderFixes(lhr);
@@ -502,9 +646,187 @@ form.addEventListener("submit", async (e) => {
     results.prepend(note);
   }
 
+  lastResult = { psiData: psiData, siteData: siteData, url: url, strategy: strategy };
+  if (siteData) renderPreviews(siteData, url);
   results.classList.remove("hidden");
+  if (psiData) {
+    try {
+      const lhr = psiData.lighthouseResult || {};
+      const cats = lhr.categories || {};
+      const scores = {
+        performance: cats.performance ? Math.round((cats.performance.score || 0) * 100) : 0,
+        accessibility: cats.accessibility ? Math.round((cats.accessibility.score || 0) * 100) : 0,
+        "best-practices": cats["best-practices"] ? Math.round((cats["best-practices"].score || 0) * 100) : 0,
+        seo: cats.seo ? Math.round((cats.seo.score || 0) * 100) : 0,
+      };
+      const avg = Math.round((scores.performance + scores.accessibility + scores["best-practices"] + scores.seo) / 4);
+      if (miniScore) miniScore.textContent = avg;
+      const g = gradeInfo(avg);
+      if (miniGrade) { miniGrade.textContent = g.grade; miniGrade.className = "mini-grade " + scoreClass(avg); }
+    } catch (e) {}
+  }
+  if (miniUrl) miniUrl.textContent = url;
+  updateMiniHeader();
   checkBtn.disabled = false;
   setTimeout(() => progress.classList.add("hidden"), 1200);
 });
 
 $("#savePdfBtn").addEventListener("click", () => window.print());
+
+// Filter tabs
+document.querySelectorAll(".filter-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-tab").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.getAttribute("data-filter") || "all";
+    renderFixList();
+  });
+});
+if (fixSearchEl) {
+  fixSearchEl.addEventListener("input", () => {
+    currentSearch = fixSearchEl.value || "";
+    renderFixList();
+  });
+}
+
+// Grade helper
+function gradeInfo(score) {
+  if (score >= 95) return { grade: "A+", sentence: "Excellent work — your site is in great shape." };
+  if (score >= 90) return { grade: "A", sentence: "Strong results. A few tweaks and you are top tier." };
+  if (score >= 80) return { grade: "B", sentence: "Good, but there is clear room to improve." };
+  if (score >= 65) return { grade: "C", sentence: "Decent, yet several issues hold it back." };
+  if (score >= 50) return { grade: "D", sentence: "Needs attention before it performs well." };
+  return { grade: "F", sentence: "Significant problems. Start with the quick wins." };
+}
+
+function countUp(el, target, duration) {
+  if (!el) return;
+  const t = Math.max(0, Math.min(100, Number(target) || 0));
+  const start = performance.now();
+  const from = 0;
+  function step(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const val = Math.round(from + (t - from) * eased);
+    el.textContent = val;
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = t;
+  }
+  requestAnimationFrame(step);
+}
+
+function celebrate() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const container = document.createElement("div");
+  container.className = "celebration";
+  document.body.appendChild(container);
+  const colors = ["#0057ff", "#4f8bff", "#1f9d55", "#c98a00"];
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement("span");
+    p.className = "confetti";
+    const x = Math.random() * 100;
+    const delay = Math.random() * 0.3;
+    const hue = colors[Math.floor(Math.random() * colors.length)];
+    p.style.left = x + "vw";
+    p.style.background = hue;
+    p.style.animationDelay = delay + "s";
+    p.style.transform = `rotate(${Math.random() * 360}deg)`;
+    container.appendChild(p);
+  }
+  setTimeout(() => container.remove(), 2500);
+}
+
+// Action row handlers
+$("#copyReportBtn") && $("#copyReportBtn").addEventListener("click", async () => {
+  const btn = $("#copyReportBtn");
+  const text = buildReportText();
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Copied!";
+    setTimeout(() => (btn.textContent = "Copy report"), 1500);
+  } catch (e) {
+    btn.textContent = "Copy failed";
+  }
+});
+$("#shareBtn") && $("#shareBtn").addEventListener("click", async () => {
+  const btn = $("#shareBtn");
+  const text = buildReportText();
+  if (navigator.share) {
+    try { await navigator.share({ title: "Cometflow PagePulse report", text: text }); }
+    catch (e) {}
+  } else {
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Share"), 1500);
+    } catch (e) {}
+  }
+});
+$("#downloadJsonBtn") && $("#downloadJsonBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  const blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pagepulse-report.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+});
+
+function buildReportText() {
+  if (!lastResult) return "";
+  const lines = [];
+  lines.push("Cometflow PagePulse report");
+  lines.push("URL: " + (lastResult.url || ""));
+  if (lastResult.siteData) {
+    lines.push("Final URL: " + (lastResult.siteData.finalUrl || ""));
+  }
+  if (lastResult.psiData) {
+    const lhr = lastResult.psiData.lighthouseResult || {};
+    const cats = lhr.categories || {};
+    const scores = {
+      performance: cats.performance ? Math.round((cats.performance.score || 0) * 100) : 0,
+      accessibility: cats.accessibility ? Math.round((cats.accessibility.score || 0) * 100) : 0,
+      "best-practices": cats["best-practices"] ? Math.round((cats["best-practices"].score || 0) * 100) : 0,
+      seo: cats.seo ? Math.round((cats.seo.score || 0) * 100) : 0,
+    };
+    const avg = Math.round((scores.performance + scores.accessibility + scores["best-practices"] + scores.seo) / 4);
+    const g = gradeInfo(avg);
+    lines.push("Overall score: " + avg + " (" + g.grade + ")");
+    lines.push("Performance: " + scores.performance);
+    lines.push("Accessibility: " + scores.accessibility);
+    lines.push("Best Practices: " + scores["best-practices"]);
+    lines.push("SEO: " + scores.seo);
+  } else {
+    lines.push("PageSpeed: unavailable");
+  }
+  if (lastResult.siteData) {
+    const d = lastResult.siteData;
+    lines.push("");
+    lines.push("Site checks:");
+    lines.push("HTTP status: " + (d.response && d.response.status));
+    lines.push("TTFB: " + (d.response && d.response.ttfbMs) + " ms");
+    lines.push("Final is HTTPS: " + (d.https && d.https.finalIsHttps));
+    lines.push("Broken links: " + ((d.brokenLinks || []).length));
+    lines.push("Missing alt (images): " + ((d.images && d.images.missingAlt) || 0) + " of " + ((d.images && d.images.total) || 0));
+  }
+  lines.push("");
+  lines.push("Top fixes:");
+  allFixes.slice(0, 8).forEach((f, i) => {
+    lines.push((i + 1) + ". " + (f.audit.title || f.id) + " — " + f.plain);
+  });
+  lines.push("");
+  lines.push("By Pratyush Ranjan Roul");
+  return lines.join("\n");
+}
+
+// Mini header on scroll
+function updateMiniHeader() {
+  if (!miniHeader) return;
+  const resultsEl = $("#results");
+  if (!resultsEl || resultsEl.classList.contains("hidden")) { miniHeader.classList.add("hidden"); return; }
+  if (window.scrollY > 260) miniHeader.classList.remove("hidden");
+  else miniHeader.classList.add("hidden");
+}
+window.addEventListener("scroll", updateMiniHeader, { passive: true });
