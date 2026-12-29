@@ -37,6 +37,13 @@
         { id: "sec-badge", text: "Score badge", icon: "badge" },
         { id: "manualReview", text: "Manual review" }
       ]
+    },
+    {
+      label: "Legal",
+      items: [
+        { href: "privacy.html", text: "Privacy Policy", icon: "shield" },
+        { href: "terms.html", text: "Terms of Use", icon: "doc" }
+      ]
     }
   ];
 
@@ -45,7 +52,9 @@
     gsc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/><path d="M8 12.5l1.7-2.3 1.5 1.8 1.4-2.6 1.1 3"/></svg>',
     ga: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 18v-6"/><path d="M12 18V6"/><path d="M18 18v-7"/></svg>',
     github: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="10" r="2"/><path d="M8 8v8"/><path d="M16 12c0 2.4-3 2.4-6 2.4"/></svg>',
-    badge: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 8.7l5.4-.8z"/></svg>'
+    badge: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 8.7l5.4-.8z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>'
   };
 
   function el(tag, cls, text) {
@@ -141,7 +150,9 @@
     nav.setAttribute("aria-label", "Features");
 
     var brand = el("div", "pp-nav-brand");
-    brand.appendChild(el("span", "mark", "S"));
+    var mark = el("span", "mark");
+    mark.innerHTML = '<img src="assets/logo-mark.svg" alt="" width="32" height="28" />';
+    brand.appendChild(mark);
     var name = el("span", "name");
     name.textContent = "SiteSage";
     brand.appendChild(name);
