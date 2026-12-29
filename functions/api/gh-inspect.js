@@ -20,12 +20,12 @@ export async function onRequest(context) {
   const hdrs = [{ name: "Accept", value: "application/vnd.github+json", type: "header" }];
 
   try {
-    const accounts = await listConnectedAccounts(env, userId, "GITHUB");
+    const accounts = await listConnectedAccounts(env, userId, "github");
     const acc = activeAccount(accounts);
     if (!acc) return json({ error: "GitHub is not connected via Composio. Connect it first." }, 400);
 
-    const { data: repoData } = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo, method: "GET", parameters: hdrs });
-    const r = repoData || {};
+    const repoRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo, method: "GET", parameters: hdrs });
+    const r = (repoRes && (repoRes.data || repoRes)) || {};
 
     let languages = {};
     try { const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/languages", method: "GET", parameters: hdrs }); languages = (x && (x.data || x)) || {}; } catch (e) {}

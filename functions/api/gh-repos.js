@@ -12,7 +12,7 @@ export async function onRequest(context) {
   if (!getApiKey(env)) return noKeyResponse();
 
   try {
-    const accounts = await listConnectedAccounts(env, userId, "GITHUB");
+    const accounts = await listConnectedAccounts(env, userId, "github");
     const acc = activeAccount(accounts);
     if (!acc) return json({ error: "GitHub is not connected via Composio. Connect it first." }, 400);
 

@@ -21,11 +21,11 @@ export async function onRequest(context) {
   const endDate = fmtDate(end);
 
   try {
-    const accounts = await listConnectedAccounts(env, userId, "GOOGLE_ANALYTICS");
+    const accounts = await listConnectedAccounts(env, userId, "google_analytics");
     const acc = activeAccount(accounts);
     if (!acc) return json({ error: "Google Analytics is not connected. Connect it first." }, 400);
 
-    const endpoint = "/v1beta/" + property + ":runReport";
+    const endpoint = "https://analyticsdata.googleapis.com/v1beta/" + property + ":runReport";
 
     const totalsRes = await proxyExecute(env, {
       connectedAccountId: acc.id,

@@ -12,11 +12,11 @@ export async function onRequest(context) {
   if (!getApiKey(env)) return noKeyResponse();
 
   try {
-    const accounts = await listConnectedAccounts(env, userId, "GOOGLE_ANALYTICS");
+    const accounts = await listConnectedAccounts(env, userId, "google_analytics");
     const acc = activeAccount(accounts);
     if (!acc) return json({ error: "Google Analytics is not connected. Connect it first." }, 400);
 
-    const accRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/v1beta/accounts", method: "GET" });
+    const accRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "https://analyticsadmin.googleapis.com/v1beta/accounts", method: "GET" });
     const accData = accRes && (accRes.data || accRes);
     const acctList = (accData && (accData.accounts || [])) || [];
 
@@ -26,7 +26,7 @@ export async function onRequest(context) {
       const name = a.name;
       if (!name) continue;
       try {
-        const pRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/v1beta/properties?filter=" + encodeURIComponent("parent:" + name), method: "GET" });
+        const pRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "https://analyticsadmin.googleapis.com/v1beta/properties?filter=" + encodeURIComponent("parent:" + name), method: "GET" });
         const pData = pRes && (pRes.data || pRes);
         const plist = (pData && (pData.properties || [])) || [];
         for (const p of plist) {
