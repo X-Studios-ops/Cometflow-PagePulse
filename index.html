@@ -137,10 +137,7 @@
             <a href="#sec-pages">Pages count</a>
             <a href="#sec-fetchable">Pages Google can fetch</a>
             <a href="#sec-audits">Failed audits</a>
-            <a href="#sec-connect">Connect accounts</a>
-            <a href="#sec-gsc">Google visibility</a>
-            <a href="#sec-ga">Traffic</a>
-            <a href="#sec-github">GitHub</a>
+            <a href="integrations.html">Integrations</a>
           </nav>
           <div class="report-nav-actions">
             <button type="button" class="btn-secondary btn-sm" id="savePdfBtn2">Save as PDF</button>
@@ -235,7 +232,7 @@
             <p class="section-sub">Sampled from the sitemap. Tells whether Google can fetch and index these pages; it is not the number already indexed (that needs Search Console).</p>
           </div>
           <div id="fetchableCount" class="pages-count"></div>
-          <p class="panel-sub" style="margin-top:8px;">To see the number of pages already indexed in Google, connect Google Search Console in the "Connect your accounts" card below.</p>
+          <p class="panel-sub" style="margin-top:8px;">To see the number of pages already indexed in Google, open <a href="integrations.html#connect">Integrations</a> and connect Google Search Console.</p>
         </div>
       </section>
 
@@ -247,50 +244,6 @@
             <p class="section-sub">Bring your own key. The key stays in this browser only and is never sent to our server.</p>
           </div>
           <div id="aiExplainCard" class="ai-explain"></div>
-        </div>
-      </section>
-
-      <!-- Connect your accounts -->
-      <section id="sec-connect" class="section section--report">
-        <div class="container">
-          <div class="section-head">
-            <h3>Connect your accounts</h3>
-            <p class="section-sub">Link Google Search Console, Google Analytics (GA4), or GitHub with one click. Composio stores the tokens; we never see them. A random id is saved in this browser to identify you.</p>
-          </div>
-          <div id="connectCard" class="connect-card"></div>
-        </div>
-      </section>
-
-      <!-- Google visibility -->
-      <section id="sec-gsc" class="section section--report">
-        <div class="container">
-          <div class="section-head">
-            <h3>Google visibility (Search Console)</h3>
-            <p class="section-sub">Real Search Console data for a verified property. Last 28 days.</p>
-          </div>
-          <div id="gscCard" class="gsc-card"></div>
-        </div>
-      </section>
-
-      <!-- Traffic -->
-      <section id="sec-ga" class="section section--report">
-        <div class="container">
-          <div class="section-head">
-            <h3>Traffic and referring sites (Analytics)</h3>
-            <p class="section-sub">Real GA4 data. Last 28 days.</p>
-          </div>
-          <div id="gaCard" class="ga-card"></div>
-        </div>
-      </section>
-
-      <!-- GitHub connect -->
-      <section id="sec-github" class="section section--report">
-        <div class="container">
-          <div class="section-head">
-            <h3>Connect GitHub</h3>
-            <p class="section-sub">Paste a read-only personal access token. It stays in this browser only. Or use the Composio connection above.</p>
-          </div>
-          <div id="githubCard" class="github-card"></div>
         </div>
       </section>
 
@@ -349,9 +302,7 @@
   <script src="app-core.js"></script>
   <script src="app-report.js"></script>
   <script src="app-ui.js"></script>
-  <script src="app-github.js"></script>
-  <script src="app-connect-a.js"></script>
-  <script src="app-connect-b.js"></script>
+  <script src="app-ai.js"></script>
   <script src="app-nav.js"></script>
 </body>
 </html>
