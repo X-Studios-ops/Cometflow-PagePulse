@@ -12,11 +12,13 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 
 - `index.html` — page markup
 - `style.css` — styles (mobile-first, dark mode)
-- `app.js` — client logic (PageSpeed proxy + site check)
+- `app-core.js`, `app-report.js`, `app-ui.js`, `app-github.js`, `app-connect-a.js`, `app-connect-b.js` — client logic (split for reliable delivery)
 - `functions/api/check.js` — serverless site checker
-- `functions/api/psi.js` — PageSpeed Insights proxy (key from env)
-- `functions/api/fetchable.js` — sampled fetchable-pages checker
-- `README.md` — this file
+
+## Screenshots
+
+![Desktop](screenshots/desktop.png)
+![Mobile](screenshots/mobile.png)
 
 ## What /api/check returns
 
@@ -44,7 +46,7 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 
 ## Placeholders to fill in
 
-In `app.js` (top of file):
+In `app-core.js` (top of file):
 
 ```js
 const CONTACT_LINK = "mailto:cometflowspaceofficial@gmail.com"; // manual review contact
