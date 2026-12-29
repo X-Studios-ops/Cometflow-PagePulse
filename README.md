@@ -15,11 +15,6 @@ A free website checker by X Studios Ops. Enter a URL and get a clear report acro
 - `app-core.js`, `app-report.js`, `app-ui.js`, `app-github.js`, `app-connect-a.js`, `app-connect-b.js` — client logic (split for reliable delivery)
 - `functions/api/check.js` — serverless site checker
 
-## Screenshots
-
-![Desktop](screenshots/desktop.jpg)
-![Mobile](screenshots/mobile.jpg)
-
 ## What /api/check returns
 
 - Response: HTTP status, TTFB, HTML size, content type
