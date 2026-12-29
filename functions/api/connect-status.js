@@ -16,16 +16,16 @@ export async function onRequest(context) {
   if (!userId) return json({ error: "Missing user_id." }, 400);
 
   const aliasMap = {
-    "google_search_console": "GOOGLE_SEARCH_CONSOLE",
-    "search_console": "GOOGLE_SEARCH_CONSOLE",
-    "gsc": "GOOGLE_SEARCH_CONSOLE",
-    "google_analytics": "GOOGLE_ANALYTICS",
-    "ga4": "GOOGLE_ANALYTICS",
-    "googleanalytics": "GOOGLE_ANALYTICS",
-    "github": "GITHUB",
-    "gh": "GITHUB",
+    "google_search_console": "google_search_console",
+    "search_console": "google_search_console",
+    "gsc": "google_search_console",
+    "google_analytics": "google_analytics",
+    "ga4": "google_analytics",
+    "googleanalytics": "google_analytics",
+    "github": "github",
+    "gh": "github",
   };
-  const slug = aliasMap[toolkitRaw] || toolkitRaw.toUpperCase();
+  const slug = aliasMap[toolkitRaw] || toolkitRaw;
 
   if (!getApiKey(env)) return noKeyResponse();
 

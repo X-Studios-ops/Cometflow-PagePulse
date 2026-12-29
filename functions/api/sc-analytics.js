@@ -22,11 +22,11 @@ export async function onRequest(context) {
   const body = { startDate, endDate };
 
   try {
-    const accounts = await listConnectedAccounts(env, userId, "GOOGLE_SEARCH_CONSOLE");
+    const accounts = await listConnectedAccounts(env, userId, "google_search_console");
     const acc = activeAccount(accounts);
     if (!acc) return json({ error: "Google Search Console is not connected. Connect it first." }, 400);
 
-    const base = "/webmasters/v3/sites/" + encodeURIComponent(site) + "/searchAnalytics/query";
+    const base = "https://www.googleapis.com/webmasters/v3/sites/" + encodeURIComponent(site) + "/searchAnalytics/query";
 
     const totalsRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: base, method: "POST", body: Object.assign({}, body, { rowLimit: 1 }) });
     const totalsData = totalsRes && (totalsRes.data || totalsRes);

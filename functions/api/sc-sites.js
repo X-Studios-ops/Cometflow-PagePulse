@@ -12,12 +12,12 @@ export async function onRequest(context) {
   if (!getApiKey(env)) return noKeyResponse();
 
   try {
-    const accounts = await listConnectedAccounts(env, userId, "GOOGLE_SEARCH_CONSOLE");
+    const accounts = await listConnectedAccounts(env, userId, "google_search_console");
     const acc = activeAccount(accounts);
     if (!acc) return json({ error: "Google Search Console is not connected. Connect it first." }, 400);
     const res = await proxyExecute(env, {
       connectedAccountId: acc.id,
-      endpoint: "/webmasters/v3/sites",
+      endpoint: "https://www.googleapis.com/webmasters/v3/sites",
       method: "GET",
     });
     const data = res && (res.data || res);
