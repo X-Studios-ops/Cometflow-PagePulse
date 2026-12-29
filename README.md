@@ -1,4 +1,4 @@
-# Cometflow PagePulse
+# Cometflow SiteSage
 
 A free website checker by X Studios Ops. Enter a URL and get a clear report across performance, SEO, accessibility, best practices, security headers, HTTPS, mobile, on-page SEO, images, and broken links. Manual review is a paid option.
 
@@ -144,6 +144,6 @@ Environment variables that exist:
 - `COMPOSIO_API_KEY` — Composio project key (server side, never in browser code).
 
 Notes:
-- The browser stores a random id in localStorage (`pp_composio_user_id`) to identify the user to Composio. Connections are tied to that browser.
+- The browser stores a random id in localStorage (`pp_composio_user_id`) to identify you to Composio. Connections are tied to that browser.
 - Composio stores the OAuth tokens; this app never sees them.
 - If a connection expires, the card shows an error and offers reconnect.
