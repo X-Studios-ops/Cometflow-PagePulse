@@ -164,11 +164,6 @@ form.addEventListener("submit", async (e) => {
     fetchFetchable(url);
   }
   renderAiExplainCard();
-  renderGithubCard();
-  renderConnectCard();
-  renderGscCard();
-  renderGaCard();
-  renderComposioGithub();
   renderDevicePreviews(lastResult);
   results.classList.remove("hidden");
   if (psiData) {
@@ -435,3 +430,27 @@ function buildReportPayload() {
   return out;
 }
 
+
+/* ============================================================
+   Pass 7 polish: toast, example chips, sidebar actions
+   ============================================================ */
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+document.querySelectorAll(".example-chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const u = btn.getAttribute("data-url");
+    if (urlInput) { urlInput.value = u; urlInput.focus(); }
+  });
+});
+
+const pdf2 = document.getElementById("savePdfBtn2");
+const copy2 = document.getElementById("copyReportBtn2");
+if (pdf2) pdf2.addEventListener("click", () => { const b = document.getElementById("savePdfBtn"); if (b) b.click(); });
+if (copy2) copy2.addEventListener("click", () => { const b = document.getElementById("copyReportBtn"); if (b) b.click(); });
