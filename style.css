@@ -588,3 +588,26 @@ html[data-theme="dark"] .error-box { background: #3a1a1a; color: #ffb3b3; border
   .results { margin-top: 0; }
   a { color: #000; text-decoration: none; }
 }
+
+/* ---- AI explain + GitHub cards ---- */
+.ai-explain, .github-card { background: rgba(15,23,42,.6); border:1px solid rgba(148,163,184,.18); border-radius:14px; padding:16px; }
+.ai-explain .row, .github-card .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+.ai-explain select, .ai-explain input, .github-card input { background:#0b101d; color:#e2e8f0; border:1px solid rgba(148,163,184,.25); border-radius:8px; padding:8px 10px; font-size:14px; }
+.ai-explain input, .github-card input { flex:1; min-width:200px; }
+.ai-explain textarea { width:100%; min-height:120px; background:#0b101d; color:#e2e8f0; border:1px solid rgba(148,163,184,.25); border-radius:8px; padding:10px; font-size:14px; }
+.ai-explain .hint, .github-card .hint { font-size:12px; color:#94a3b8; margin-top:6px; }
+.ai-explain .btn, .github-card .btn { background:#3b82f6; color:#fff; border:none; border-radius:8px; padding:8px 14px; cursor:pointer; font-size:14px; }
+.ai-explain .btn-secondary, .github-card .btn-secondary { background:transparent; color:#94a3b8; border:1px solid rgba(148,163,184,.25); border-radius:8px; padding:8px 14px; cursor:pointer; font-size:14px; }
+.ai-explain .status { font-size:13px; color:#94a3b8; margin-top:8px; }
+.ai-explain .result { margin-top:12px; white-space:pre-wrap; line-height:1.5; }
+.github-card .repo-list { max-height:240px; overflow:auto; border:1px solid rgba(148,163,184,.18); border-radius:8px; margin-top:8px; }
+.github-card .repo-item { padding:8px 10px; border-bottom:1px solid rgba(148,163,184,.1); cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+.github-card .repo-item:hover { background:rgba(59,130,246,.12); }
+.github-card .repo-item .name { font-weight:600; }
+.github-card .repo-item .vis { font-size:11px; color:#94a3b8; }
+.github-card .health { margin-top:12px; }
+.github-card .health-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(148,163,184,.1); font-size:13px; }
+.github-card .badge { font-size:11px; padding:2px 8px; border-radius:999px; }
+.badge-pass { background:#16a34a; color:#fff; }
+.badge-warn { background:#d97706; color:#fff; }
+.badge-fail { background:#dc2626; color:#fff; }
