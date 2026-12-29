@@ -7,4 +7,8 @@
   renderGscCard();
   renderGaCard();
   renderComposioGithub();
+  if (location.hash) {
+    var target = document.querySelector(location.hash);
+    if (target && target.scrollIntoView) target.scrollIntoView();
+  }
 })();
