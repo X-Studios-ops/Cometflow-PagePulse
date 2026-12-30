@@ -2,58 +2,53 @@
 // Calls a provider's AI API on the server side so browser CORS does not block it.
 // The API key is sent in each request and used once for that call.
 // The key is never stored, never logged, never cached, and never written to KV or any file.
+// The model name comes from the user. There are no default models here.
+
 const PROVIDERS = {
   openai: {
-    url: "https://api.openai.com/v1/chat/completions",
-    model: "gpt-4o-mini",
-    build: (key, prompt) => ({
+    build: (key, prompt, model) => ({
       url: "https://api.openai.com/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: { model: "gpt-4o-mini", max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content,
   },
   anthropic: {
-    url: "https://api.anthropic.com/v1/messages",
-    model: "claude-3-5-haiku-latest",
-    build: (key, prompt) => ({
+    build: (key, prompt, model) => ({
       url: "https://api.anthropic.com/v1/messages",
       headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: { model: "claude-3-5-haiku-latest", max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => data && data.content && data.content[0] && data.content[0].text,
   },
   gemini: {
-    url: null,
-    model: "gemini-2.0-flash",
-    build: (key, prompt) => ({
-      url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(key),
+    build: (key, prompt, model) => ({
+      url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
       headers: { "Content-Type": "application/json" },
       body: { contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 120 } },
     }),
     read: (data) => data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.map((p) => p.text || "").join(""),
   },
-  kimi: {
-    url: "https://api.moonshot.ai/v1/chat/completions",
-    model: "moonshot-v1-8k",
-    build: (key, prompt) => ({
+  moonshot: {
+    build: (key, prompt, model) => ({
       url: "https://api.moonshot.ai/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: { model: "moonshot-v1-8k", max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content,
   },
   meta: {
-    url: "https://api.llama.com/v1/chat/completions",
-    model: "Llama-3.3-8B-Instruct",
-    build: (key, prompt) => ({
+    build: (key, prompt, model) => ({
       url: "https://api.llama.com/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: { model: "Llama-3.3-8B-Instruct", max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || (data && data.completion_message && data.completion_message.content && data.completion_message.content.text),
   },
 };
+
+// The page uses "moonshot" for Kimi. Accept "kimi" too, and the same for other aliases.
+const ALIASES = { kimi: "moonshot", llama: "meta", chatgpt: "openai", claude: "anthropic" };
 
 function json(obj, status) {
   return new Response(JSON.stringify(obj), {
@@ -80,14 +75,17 @@ export async function onRequest(context) {
 
   let body;
   try { body = await request.json(); } catch (e) { return json({ ok: false, reason: "Invalid JSON body." }, 400); }
-  const provider = String((body && body.provider) || "").toLowerCase().trim();
+  let provider = String((body && body.provider) || "").toLowerCase().trim();
+  if (ALIASES[provider]) provider = ALIASES[provider];
   const key = String((body && body.key) || "").trim();
-  const prompt = String((body && body.prompt) || "").trim().slice(0, 2000);
+  const model = String((body && body.model) || "").trim().slice(0, 120);
+  const prompt = String((body && body.prompt) || "").trim().slice(0, 4000);
   if (!PROVIDERS[provider]) return json({ ok: false, reason: "Unknown provider." }, 400);
   if (!key) return json({ ok: false, reason: "No key provided." }, 400);
+  if (!model) return json({ ok: false, reason: "No model name provided." }, 400);
   if (!prompt) return json({ ok: false, reason: "No prompt provided." }, 400);
 
-  const spec = PROVIDERS[provider].build(key, prompt);
+  const spec = PROVIDERS[provider].build(key, prompt, model);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   let res;
@@ -117,5 +115,5 @@ export async function onRequest(context) {
   if (!answer || !String(answer).trim()) {
     return json({ ok: false, reason: "The provider returned an empty answer." }, 200);
   }
-  return json({ ok: true, text: String(answer).trim().slice(0, 800) }, 200);
+  return json({ ok: true, text: String(answer).trim().slice(0, 1200) }, 200);
 }
