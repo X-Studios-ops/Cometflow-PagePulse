@@ -14,6 +14,7 @@ const overallScoreEl = $("#overallScore");
 const scoreRingWrap = document.querySelector(".score-ring-wrap");
 const ringFill = document.querySelector(".ring-fill");
 const scoreSummary = $("#scoreSummary");
+const scoreBreakdownEl = $("#scoreBreakdown");
 const scoreUrl = $("#scoreUrl");
 const metricsEl = $("#metrics");
 const siteChecksEl = $("#siteChecks");
@@ -176,200 +177,111 @@ function siteCheckGroup(title, rows) {
   return wrap;
 }
 
-// Reuse original renderSiteChecks (abbreviated import by keeping full). We'll keep full from original.
+/* ============================================================
+   Site checks model + single score calculation
+   All score consumers (hero, cards, mini header, copied report,
+   JSON download, badge) must call computeScore().
+   ============================================================ */
+
+const SCORE_CATS = [
+  { key: "performance", label: "Performance" },
+  { key: "accessibility", label: "Accessibility" },
+  { key: "best-practices", label: "Best Practices" },
+  { key: "seo", label: "SEO" },
+];
+
+
+function lighthouseCategoryScores(psiData) {
+  const out = {};
+  const lhr = psiData && psiData.lighthouseResult;
+  const cats = (lhr && lhr.categories) || {};
+  SCORE_CATS.forEach((c) => {
+    const cat = cats[c.key];
+    out[c.key] = cat && typeof cat.score === "number" && isFinite(cat.score) ? Math.round(cat.score * 100) : null;
+  });
+  return out;
+}
+
+function computeScore(psiData, siteData) {
+  const lh = lighthouseCategoryScores(psiData);
+  const groups = buildSiteChecks(siteData);
+  const checks = flattenSiteChecks(groups);
+  const categories = {};
+  let lighthouseAvailable = false;
+
+  SCORE_CATS.forEach((c) => {
+    const catChecks = checks.filter((r) => r.category === c.key);
+    const passed = catChecks.filter((r) => r.status === "pass").length;
+    const failed = catChecks.filter((r) => r.status === "fail").length;
+    const checked = passed + failed;
+    const signed = catChecks.reduce((sum, r) => sum + (r.status === "pass" ? r.weight : -r.weight), 0);
+    const base = lh[c.key];
+    let final = null;
+    let delta = null;
+    let capped = false;
+    let mode = "none";
+    if (base != null) {
+      mode = "lighthouse";
+      lighthouseAvailable = true;
+      const raw = base + signed;
+      final = Math.max(0, Math.min(100, raw));
+      delta = final - base;
+      capped = raw !== final;
+    } else if (checked > 0) {
+      mode = "checks";
+      const passWeight = catChecks.filter((r) => r.status === "pass").reduce((sum, r) => sum + r.weight, 0);
+      const totalWeight = catChecks.reduce((sum, r) => sum + r.weight, 0);
+      final = totalWeight > 0 ? Math.round((100 * passWeight) / totalWeight) : null;
+      delta = null;
+    }
+    categories[c.key] = {
+      key: c.key,
+      label: c.label,
+      lighthouse: base,
+      final: final,
+      delta: delta,
+      signed: signed,
+      capped: capped,
+      mode: mode,
+      passed: passed,
+      checked: checked,
+      weight: catChecks.reduce((sum, r) => sum + r.weight, 0),
+    };
+  });
+
+  const finals = SCORE_CATS.map((c) => categories[c.key].final).filter((n) => n != null);
+  const overall = finals.length ? Math.round(finals.reduce((a, b) => a + b, 0) / finals.length) : null;
+
+  return {
+    overall: overall,
+    lighthouseAvailable: lighthouseAvailable,
+    hasSiteChecks: !!groups,
+    categories: categories,
+    checks: checks,
+  };
+}
+
 function renderSiteChecks(data) {
   siteChecksEl.innerHTML = "";
   if (!data) {
     siteChecksEl.innerHTML = `<p class="panel-sub">Site check unavailable.</p>`;
     return;
   }
-
-  const respRows = [];
-  respRows.push(siteCheckRow("HTTP status", String(data.response && data.response.status), (data.response && data.response.status) < 400, data.response && data.response.contentType));
-  respRows.push(siteCheckRow("TTFB", (data.response && data.response.ttfbMs) + " ms", (data.response && data.response.ttfbMs) < 1000, "Time to first byte"));
-  respRows.push(siteCheckRow("HTML size", (data.response && data.response.htmlSizeKb) + " KB", true, ""));
-  respRows.push(siteCheckRow("Redirect hops", String(data.redirect && data.redirect.hops), !(data.redirect && data.redirect.loop), (data.redirect && data.redirect.chain || []).join(" → ")));
-  if (data.redirect && data.redirect.loop) {
-    const div = document.createElement("div");
-    div.className = "site-check fail";
-    div.innerHTML = `<span class="label">Redirect loop</span><span class="value">Detected</span>`;
-    respRows.push(div);
-  }
-  siteChecksEl.appendChild(siteCheckGroup("Response & redirects", respRows));
-
-  const httpsRows = [];
-  const h = data.https || {};
-  httpsRows.push(siteCheckRow("Final URL is HTTPS", h.finalIsHttps ? "Yes" : "No", !!h.finalIsHttps, data.finalUrl));
-  httpsRows.push(siteCheckRow("HTTP redirects to HTTPS", h.httpRedirectsToHttps ? "Yes" : "No", !!h.httpRedirectsToHttps, ""));
-  httpsRows.push(siteCheckRow("Certificate valid", h.certificateValid ? "Yes" : "No", !!h.certificateValid, ""));
-  siteChecksEl.appendChild(siteCheckGroup("HTTPS / SSL", httpsRows));
-
-  const m = data.mobile || {};
-  const mobileRows = [];
-  mobileRows.push(siteCheckRow("Viewport meta", m.viewportPresent ? "Present" : "Missing", !!m.viewportPresent, m.viewportContent || ""));
-  mobileRows.push(siteCheckRow("Viewport sane", m.sane ? "Yes" : "No", !!m.sane, "width=device-width expected"));
-  siteChecksEl.appendChild(siteCheckGroup("Mobile", mobileRows));
-
-  const s = data.seo || {};
-  const seoRows = [];
-  seoRows.push(siteCheckRow("Title", s.title ? "Present" : "Missing", !!s.title && s.titleLength >= 30 && s.titleLength <= 60, (s.titleLength || 0) + " chars" + (s.title ? " — " + s.title : "")));
-  seoRows.push(siteCheckRow("Meta description", s.description ? "Present" : "Missing", !!s.description && s.descriptionLength >= 120 && s.descriptionLength <= 160, (s.descriptionLength || 0) + " chars"));
-  seoRows.push(siteCheckRow("Single h1", s.h1Count === 1 ? "Yes" : (s.h1Count + " found"), s.h1Count === 1, ""));
-  if (s.headingIssues && s.headingIssues.length) {
-    s.headingIssues.forEach((iss) => {
-      const div = document.createElement("div");
-      div.className = "site-check fail";
-      div.innerHTML = `<span class="label">Heading issue</span><span class="value">${esc(iss)}</span>`;
-      seoRows.push(div);
-    });
-  }
-  seoRows.push(siteCheckRow("Canonical", s.canonical ? "Present" : "Missing", !!s.canonical, s.canonical || ""));
-  seoRows.push(siteCheckRow("Lang attribute", s.lang ? "Present" : "Missing", !!s.lang, s.lang || ""));
-  seoRows.push(siteCheckRow("Robots noindex", s.noindex ? "Yes (noindex)" : "No", !s.noindex, ""));
-  siteChecksEl.appendChild(siteCheckGroup("On-page SEO", seoRows));
-
-  const im = data.images || {};
-  const imgRows = [];
-  imgRows.push(siteCheckRow("Total images", String(im.total || 0), true, ""));
-  imgRows.push(siteCheckRow("Missing alt text", String(im.missingAlt || 0), (im.missingAlt || 0) === 0, (im.missingAlt || 0) + " of " + (im.total || 0)));
-  siteChecksEl.appendChild(siteCheckGroup("Images", imgRows));
-
-  const headers = data.securityHeaders || {};
-  const secRows = [];
-  const headerList = [
-    ["HSTS", headers.hsts],
-    ["CSP", headers.csp],
-    ["X-Content-Type-Options", headers.xContentTypeOptions],
-    ["X-Frame-Options", headers.xFrameOptions],
-    ["Referrer-Policy", headers.referrerPolicy],
-  ];
-  headerList.forEach(([name, info]) => {
-    const ok = !!(info && info.present);
-    secRows.push(siteCheckRow(name, ok ? "Present" : "Missing", ok, ok && info.value ? info.value : ""));
-  });
-  siteChecksEl.appendChild(siteCheckGroup("Security headers", secRows));
-
-  const c = data.caching || {};
-  const cacheRows = [];
-  cacheRows.push(siteCheckRow("Cache-Control", c.cacheControl ? "Present" : "Missing", !!c.cacheControl, c.cacheControl || ""));
-  cacheRows.push(siteCheckRow("Content-Encoding", c.contentEncoding ? "Present" : "Missing", !!c.contentEncoding, c.contentEncoding || ""));
-  siteChecksEl.appendChild(siteCheckGroup("Caching & compression", cacheRows));
-
-  const fileRows = [];
-  fileRows.push(siteCheckRow("sitemap.xml", data.sitemap && data.sitemap.present ? "Present" : "Missing", !!(data.sitemap && data.sitemap.present), data.sitemap && data.sitemap.url ? data.sitemap.url : ""));
-  fileRows.push(siteCheckRow("Favicon", data.favicon && data.favicon.present ? "Present" : "Missing", !!(data.favicon && data.favicon.present), data.favicon && data.favicon.url ? data.favicon.url : ""));
-  fileRows.push(siteCheckRow("robots.txt", data.robots && data.robots.present ? "Present" : "Missing", !!(data.robots && data.robots.present), data.robots && data.robots.url ? data.robots.url : ""));
-  if (data.robots && data.robots.present) {
-    fileRows.push(siteCheckRow("robots.txt blocks page", data.robots.blocksPage ? "Yes" : "No", !data.robots.blocksPage, ""));
-  }
-  siteChecksEl.appendChild(siteCheckGroup("Site files", fileRows));
-
-  const og = data.openGraph || {};
-  const ogRows = [];
-  ogRows.push(siteCheckRow("Open Graph title", og.title ? "Present" : "Missing", !!og.title, og.title || ""));
-  ogRows.push(siteCheckRow("Open Graph description", og.description ? "Present" : "Missing", !!og.description, og.description || ""));
-  ogRows.push(siteCheckRow("Open Graph image", og.image ? "Present" : "Missing", !!og.image, og.image || ""));
-  siteChecksEl.appendChild(siteCheckGroup("Open Graph", ogRows));
-
-  const sd = data.structuredData || {};
-  const sdRows = [];
-  sdRows.push(siteCheckRow("JSON-LD blocks", String(sd.count || 0), true, (sd.types || []).join(", ")));
-  if (sd.failed) {
-    const div = document.createElement("div");
-    div.className = "site-check fail";
-    div.innerHTML = `<span class="label">Invalid JSON-LD</span><span class="value">${esc(sd.failed)}</span>`;
-    sdRows.push(div);
-  }
-  if (sd.blocks && sd.blocks.length) {
-    sd.blocks.forEach((b) => {
-      if (b.ok) return;
-      const div = document.createElement("div");
-      div.className = "site-check fail";
-      div.innerHTML = `<span class="label">JSON-LD parse error</span><span class="value">${esc(b.error || "invalid")}</span>`;
-      sdRows.push(div);
-    });
-  }
-  siteChecksEl.appendChild(siteCheckGroup("Structured data", sdRows));
-
-  const ts = data.techSignals || {};
-  const tsRows = [];
-  tsRows.push(siteCheckRow("Server", ts.server ? "Present" : "Not sent", !!ts.server, ts.server || ""));
-  tsRows.push(siteCheckRow("CDN headers", (ts.cdn && ts.cdn.length) ? (ts.cdn.length + " found") : "None", !!(ts.cdn && ts.cdn.length), (ts.cdn || []).map((c) => c.header).join(", ")));
-  tsRows.push(siteCheckRow("Analytics / tags", (ts.analytics && ts.analytics.length) ? ts.analytics.join(", ") : "None found", true, ""));
-  tsRows.push(siteCheckRow("Generator", ts.generator ? "Present" : "Not set", !!ts.generator, ts.generator || ""));
-  tsRows.push(siteCheckRow("Framework hints", (ts.frameworkHints && ts.frameworkHints.length) ? ts.frameworkHints.join(", ") : "None", true, "hints only"));
-  tsRows.push(siteCheckRow("HTTP protocol", ts.protocol ? ts.protocol : "Not exposed", !!ts.protocol, ts.protocol ? "" : (ts.protocolNote || "")));
-  siteChecksEl.appendChild(siteCheckGroup("Tech signals", tsRows));
-
-  const hq = data.hstsQuality || {};
-  const hstsRows = [];
-  hstsRows.push(siteCheckRow("HSTS max-age", hq.present ? (hq.maxAge != null ? hq.maxAge + " s" : "Missing") : "Not present", !!hq.longEnough, hq.longEnough ? "long enough" : (hq.present ? "too short" : "")));
-  hstsRows.push(siteCheckRow("includeSubDomains", hq.includeSubDomains ? "Yes" : "No", !!hq.includeSubDomains, ""));
-  hstsRows.push(siteCheckRow("preload", hq.preload ? "Yes" : "No", !!hq.preload, ""));
-  siteChecksEl.appendChild(siteCheckGroup("HSTS quality", hstsRows));
-
-  const ck = data.cookies || {};
-  const ckRows = [];
-  ckRows.push(siteCheckRow("Set-Cookie count", String(ck.total || 0), true, ""));
-  ckRows.push(siteCheckRow("Unsafe cookies", (ck.unsafe && ck.unsafe.length) ? (ck.unsafe.length + " unsafe") : "None", !(ck.unsafe && ck.unsafe.length), (ck.unsafe || []).map((c) => c.name + " (Secure=" + c.secure + ", SameSite=" + c.sameSite + ")").join(", ")));
-  siteChecksEl.appendChild(siteCheckGroup("Cookie safety", ckRows));
-
-  const cc = data.canonicalConsistency || {};
-  const ccRows = [];
-  ccRows.push(siteCheckRow("Canonical present", cc.present ? "Yes" : "No", !!cc.present, cc.canonical || ""));
-  ccRows.push(siteCheckRow("Canonical matches final URL", cc.present ? (cc.matchesFinal ? "Yes" : "No") : "n/a", cc.present ? !!cc.matchesFinal : null, cc.finalUrl || ""));
-  siteChecksEl.appendChild(siteCheckGroup("Canonical & trailing slash", ccRows));
-
-  const lv = data.langValidity || {};
-  const langRows = [];
-  langRows.push(siteCheckRow("Lang value", lv.present ? lv.value : "Missing", lv.present ? !!lv.valid : false, lv.valid === null ? "" : (lv.valid ? "looks valid" : "looks invalid")));
-  siteChecksEl.appendChild(siteCheckGroup("Language", langRows));
-
-  const dup = (data.seo && data.seo.duplicates) || {};
-  const dupRows = [];
-  dupRows.push(siteCheckRow("title tags", String(dup.titleCount != null ? dup.titleCount : 0), (dup.titleCount || 0) <= 1, ""));
-  dupRows.push(siteCheckRow("meta description tags", String(dup.metaDescriptionCount != null ? dup.metaDescriptionCount : 0), (dup.metaDescriptionCount || 0) <= 1, ""));
-  dupRows.push(siteCheckRow("canonical tags", String(dup.canonicalCount != null ? dup.canonicalCount : 0), (dup.canonicalCount || 0) <= 1, ""));
-  dupRows.push(siteCheckRow("h1 tags", String(dup.h1Count != null ? dup.h1Count : (data.seo && data.seo.h1Count)), (data.seo && data.seo.h1Count) === 1, ""));
-  siteChecksEl.appendChild(siteCheckGroup("Duplicate tags", dupRows));
-
-  const cert = data.certificate || {};
-  const certRows = [];
-  certRows.push(siteCheckRow("Certificate details", cert.checked ? "Checked" : "Not checked", cert.checked ? true : null, cert.reason || ""));
-  if (cert.checked) {
-    certRows.push(siteCheckRow("Days until expiry", cert.daysUntilExpiry != null ? String(cert.daysUntilExpiry) : "n/a", (cert.daysUntilExpiry || 0) > 0, ""));
-    certRows.push(siteCheckRow("Issuer", cert.issuer || "n/a", !!cert.issuer, ""));
-    certRows.push(siteCheckRow("TLS version", cert.tlsVersion || "n/a", !!cert.tlsVersion, ""));
-  }
-  siteChecksEl.appendChild(siteCheckGroup("HTTPS certificate", certRows));
-
-  if (data.mixedContent) {
-    const mc = data.mixedContent;
-    const mcRows = [];
-    mcRows.push(siteCheckRow("Mixed content items", String(mc.count || 0), (mc.count || 0) === 0, (mc.examples || []).join(", ")));
-    siteChecksEl.appendChild(siteCheckGroup("Mixed content", mcRows));
-  }
-
-  const brokenRows = [];
-  const total = data.totalLinks || 0;
-  const checked = data.checkedLinks || 0;
-  const brokenCount = (data.brokenLinks || []).length;
-  brokenRows.push(siteCheckRow("Broken links", brokenCount === 0 ? "None" : brokenCount + " broken", brokenCount === 0, "Checked " + checked + " of " + total + " links"));
-  siteChecksEl.appendChild(siteCheckGroup("Broken links", brokenRows));
-
-  if (data.brokenLinks && data.brokenLinks.length) {
+  const groups = buildSiteChecks(data) || [];
+  groups.forEach((g) => {
     const wrap = document.createElement("div");
     wrap.className = "site-check-group";
     const h = document.createElement("h4");
-    h.textContent = "Broken link details";
+    h.textContent = g.title;
     wrap.appendChild(h);
-    data.brokenLinks.forEach((b) => {
+    g.rows.forEach((r) => {
+      const cls = r.status === "pass" ? "ok" : r.status === "fail" ? "fail" : r.status === "na" ? "na" : "info";
       const div = document.createElement("div");
-      div.className = "site-check fail";
-      div.innerHTML = `<span class="label">${esc(b.url)}</span><span class="value">${esc(b.status || b.error || "error")}</span>`;
+      div.className = "site-check " + cls;
+      div.innerHTML = `<span class="label">${esc(r.label)}</span><span class="value">${esc(r.value)}</span>${r.extra ? `<span class="extra">${esc(r.extra)}</span>` : ""}`;
       wrap.appendChild(div);
     });
     siteChecksEl.appendChild(wrap);
-  }
+  });
 }
 
