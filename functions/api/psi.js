@@ -1,1 +1,165 @@
-PLACEHOLDER
+// Cloudflare Pages Function: GET /api/psi?url=...&strategy=mobile|desktop
+// Proxies Google PageSpeed Insights v5, injecting PSI_API_KEY from env.
+
+const TIMEOUT_MS = 30000;
+const RATE_LIMIT_WINDOW_MS = 60000;
+const RATE_LIMIT_MAX = 20;
+const rateMap = new Map();
+
+function getClientIp(request) {
+  return request.headers.get("CF-Connecting-IP") || request.headers.get("x-forwarded-for") || "unknown";
+}
+function rateLimit(ip) {
+  const now = Date.now();
+  const entry = rateMap.get(ip);
+  if (!entry || now - entry.start > RATE_LIMIT_WINDOW_MS) {
+    rateMap.set(ip, { start: now, count: 1 });
+    return true;
+  }
+  entry.count += 1;
+  if (entry.count > RATE_LIMIT_MAX) return false;
+  return true;
+}
+
+function isPrivateHost(hostname) {
+  const h = (hostname || "").toLowerCase();
+  if (h === "localhost" || h === "0.0.0.0" || h === "::1" || h === "[::1]") return true;
+  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const a = +ipv4[1], b = +ipv4[2], c = +ipv4[3], d = +ipv4[4];
+    if ([a, b, c, d].some((n) => n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (h.includes(":")) {
+    if (h === "::1") return true;
+    if (/^f[cd]/i.test(h.replace(/^\[/, ""))) return true;
+    if (/^fe[89ab]/i.test(h.replace(/^\[/, ""))) return true;
+    return false;
+  }
+  return false;
+}
+
+function validateUrl(raw) {
+  if (!raw) return null;
+  let v = String(raw).trim();
+  if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+  let u;
+  try { u = new URL(v); } catch (e) { return null; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  if (!u.hostname) return null;
+  if (isPrivateHost(u.hostname)) return null;
+  return u;
+}
+
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const url = new URL(request.url);
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+    });
+  }
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+
+  const ip = getClientIp(request);
+  if (!rateLimit(ip)) return json({ error: "Rate limit exceeded. Try again later." }, 429);
+
+  const target = validateUrl(url.searchParams.get("url"));
+  if (!target) return json({ error: "Invalid or blocked URL." }, 400);
+
+  const strategy = (url.searchParams.get("strategy") || "mobile").toLowerCase();
+  if (strategy !== "mobile" && strategy !== "desktop") return json({ error: "Invalid strategy." }, 400);
+
+  const key = env && env.PSI_API_KEY;
+  if (!key) return json({ error: "PSI_API_KEY is not configured on the server." }, 500);
+
+  const endpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
+  const params = new URLSearchParams();
+  params.set("url", target.toString());
+  params.append("category", "performance");
+  params.append("category", "seo");
+  params.append("category", "accessibility");
+  params.append("category", "best-practices");
+  params.set("strategy", strategy);
+  params.set("key", key);
+
+  const BUSY_RE = /Unable to process request|quota/i;
+  const RETRY_DELAYS = [2000, 5000];
+  const TOTAL_CAP_MS = 50000;
+  const started = Date.now();
+
+  let lastStatus = 0;
+  let lastDetail = "";
+
+  for (let attempt = 0; attempt <= 2; attempt++) {
+    if (Date.now() - started >= TOTAL_CAP_MS) break;
+    const remaining = TOTAL_CAP_MS - (Date.now() - started);
+    const perReqTimeout = Math.min(TIMEOUT_MS, remaining);
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), perReqTimeout);
+    let res;
+    try {
+      res = await fetch(endpoint + "?" + params.toString(), { signal: controller.signal });
+    } catch (e) {
+      clearTimeout(t);
+      lastStatus = 504;
+      lastDetail = e && e.name === "AbortError" ? "PageSpeed request timed out." : (e && e.message ? e.message : "PageSpeed request failed");
+      break;
+    }
+    clearTimeout(t);
+
+    if (res.ok) {
+      try {
+        const data = await res.json();
+        return json(data, 200);
+      } catch (e) {
+        lastStatus = res.status || 502;
+        lastDetail = "PageSpeed returned invalid data.";
+        break;
+      }
+    }
+
+    lastStatus = res.status;
+    let detail = "";
+    try { const j = await res.json(); detail = j.error && j.error.message ? j.error.message : ""; } catch (e) {}
+    lastDetail = detail || ("PageSpeed request failed (" + res.status + ")");
+
+    const retryable = res.status === 429 || res.status === 500 || BUSY_RE.test(lastDetail);
+    if (!retryable || attempt === 2) break;
+
+    const wait = Math.min(RETRY_DELAYS[attempt] || 5000, TOTAL_CAP_MS - (Date.now() - started));
+    if (wait <= 0) break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+
+  const busy = lastStatus === 429 || lastStatus === 500 || BUSY_RE.test(lastDetail);
+  const reason = busy
+    ? "Google PageSpeed is busy right now. Wait about a minute and check again."
+    : (lastDetail || "PageSpeed request failed.");
+  return json({ error: reason, status: lastStatus, busy: busy }, busy ? 503 : (lastStatus || 502));
+}
