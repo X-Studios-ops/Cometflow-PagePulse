@@ -21,6 +21,7 @@ export async function onRequest(context) {
     while (page <= 5) {
       const res = await proxyExecute(env, {
         connectedAccountId: acc.id,
+        userId: userId,
         endpoint: "/user/repos?affiliation=owner,collaborator,organization_member&per_page=100&sort=updated&page=" + page,
         method: "GET",
         parameters: [{ name: "Accept", value: "application/vnd.github+json", type: "header" }],

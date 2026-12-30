@@ -29,6 +29,7 @@ export async function onRequest(context) {
 
     const totalsRes = await proxyExecute(env, {
       connectedAccountId: acc.id,
+      userId: userId,
       endpoint,
       method: "POST",
       body: {
@@ -47,6 +48,7 @@ export async function onRequest(context) {
 
     const pagesRes = await proxyExecute(env, {
       connectedAccountId: acc.id,
+      userId: userId,
       endpoint,
       method: "POST",
       body: {
@@ -65,6 +67,7 @@ export async function onRequest(context) {
 
     const refRes = await proxyExecute(env, {
       connectedAccountId: acc.id,
+      userId: userId,
       endpoint,
       method: "POST",
       body: {

@@ -40,7 +40,7 @@ export async function onRequest(context) {
     name = data.email || data.name || data.login || data.displayName || data.display_name || null;
     if (!name) {
       try {
-        const detail = await getConnectedAccount(env, acc.id);
+        const detail = await getConnectedAccount(env, acc.id, userId);
         const d = detail && (detail.data || detail);
         name = (d && (d.email || d.name || d.login || d.displayName || d.display_name)) || null;
       } catch (e) {}

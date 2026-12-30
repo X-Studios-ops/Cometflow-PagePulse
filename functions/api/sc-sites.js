@@ -17,6 +17,7 @@ export async function onRequest(context) {
     if (!acc) return json({ error: "Google Search Console is not connected. Connect it first." }, 400);
     const res = await proxyExecute(env, {
       connectedAccountId: acc.id,
+      userId: userId,
       endpoint: "https://www.googleapis.com/webmasters/v3/sites",
       method: "GET",
     });

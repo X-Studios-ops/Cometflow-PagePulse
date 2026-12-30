@@ -109,12 +109,16 @@ export async function listConnectedAccounts(env, userId, toolkitSlug) {
   return Array.isArray(items) ? items : [];
 }
 
-export async function getConnectedAccount(env, id) {
-  return await composioFetch(env, "/connected_accounts/" + encodeURIComponent(id), { method: "GET" });
+export async function getConnectedAccount(env, id, userId) {
+  let path = "/connected_accounts/" + encodeURIComponent(id);
+  if (userId) path += "?user_id=" + encodeURIComponent(userId);
+  return await composioFetch(env, path, { method: "GET" });
 }
 
-export async function revokeConnectedAccount(env, id) {
-  return await composioFetch(env, "/connected_accounts/" + encodeURIComponent(id), { method: "DELETE" });
+export async function revokeConnectedAccount(env, id, userId) {
+  let path = "/connected_accounts/" + encodeURIComponent(id);
+  if (userId) path += "?user_id=" + encodeURIComponent(userId);
+  return await composioFetch(env, path, { method: "DELETE" });
 }
 
 export async function proxyExecute(env, opts) {
@@ -122,13 +126,23 @@ export async function proxyExecute(env, opts) {
     endpoint: opts.endpoint,
     method: opts.method || "GET",
   };
-  if (opts.connectedAccountId) body.connected_account_id = opts.connectedAccountId;
-  if (opts.userId) body.user_id = opts.userId;
+  if (opts.connectedAccountId) {
+    if (!opts.userId) {
+      const err = new Error("user_id is required with connected_account_id. Add the user_id to this request.");
+      err.kind = "missing_user";
+      throw err;
+    }
+    body.connected_account_id = opts.connectedAccountId;
+    body.user_id = opts.userId;
+  } else if (opts.userId) {
+    body.user_id = opts.userId;
+  }
   if (opts.body) body.body = opts.body;
   if (opts.parameters) body.parameters = opts.parameters;
   if (opts.sessionId) {
     const path = "/tool_router/session/" + encodeURIComponent(opts.sessionId) + "/proxy_execute";
     const b = { toolkit_slug: opts.toolkitSlug, endpoint: opts.endpoint, method: opts.method || "GET" };
+    if (opts.userId) b.user_id = opts.userId;
     if (opts.body) b.body = opts.body;
     if (opts.parameters) b.parameters = opts.parameters;
     return await composioFetch(env, path, { method: "POST", body: b });

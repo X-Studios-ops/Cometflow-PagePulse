@@ -24,15 +24,15 @@ export async function onRequest(context) {
     const acc = activeAccount(accounts);
     if (!acc) return json({ error: "GitHub is not connected via Composio. Connect it first." }, 400);
 
-    const repoRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo, method: "GET", parameters: hdrs });
+    const repoRes = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo, method: "GET", parameters: hdrs });
     const r = (repoRes && (repoRes.data || repoRes)) || {};
 
     let languages = {};
-    try { const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/languages", method: "GET", parameters: hdrs }); languages = (x && (x.data || x)) || {}; } catch (e) {}
+    try { const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/languages", method: "GET", parameters: hdrs }); languages = (x && (x.data || x)) || {}; } catch (e) {}
 
     let readmePresent = false, readmeSize = 0, readmeTitle = null, readmeFirst = "";
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/readme", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/readme", method: "GET", parameters: hdrs });
       const rm = x && (x.data || x);
       if (rm) {
         readmePresent = true;
@@ -48,7 +48,7 @@ export async function onRequest(context) {
 
     let lastCommitDate = null, lastCommitAuthor = null;
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/commits?per_page=1", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/commits?per_page=1", method: "GET", parameters: hdrs });
       const commits = x && (x.data || x);
       if (Array.isArray(commits) && commits.length) {
         lastCommitDate = commits[0].commit && commits[0].commit.committer && commits[0].commit.committer.date;
@@ -58,7 +58,7 @@ export async function onRequest(context) {
 
     let openIssues = 0, issueTitles = [];
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/issues?state=open&per_page=10", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/issues?state=open&per_page=10", method: "GET", parameters: hdrs });
       const issues = x && (x.data || x);
       if (Array.isArray(issues)) {
         const realIssues = issues.filter((i) => !i.pull_request);
@@ -69,21 +69,21 @@ export async function onRequest(context) {
 
     let openPrs = 0, prTitles = [];
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/pulls?state=open&per_page=10", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/pulls?state=open&per_page=10", method: "GET", parameters: hdrs });
       const prsData = x && (x.data || x);
       if (Array.isArray(prsData)) { openPrs = prsData.length; prTitles = prsData.slice(0, 5).map((p) => p.title); }
     } catch (e) {}
 
     let latestRelease = null;
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/releases/latest", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/releases/latest", method: "GET", parameters: hdrs });
       const rel = x && (x.data || x);
       latestRelease = rel && rel.tag_name ? rel.tag_name : null;
     } catch (e) { latestRelease = null; }
 
     let rootFileCount = 0, hasWorkflows = false, hasTestsFolder = false, hasLockfile = false, hasTestScript = false;
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/contents/", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/contents/", method: "GET", parameters: hdrs });
       const contents = x && (x.data || x);
       if (Array.isArray(contents)) {
         rootFileCount = contents.length;
@@ -95,12 +95,12 @@ export async function onRequest(context) {
       }
     } catch (e) {}
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/contents/.github/workflows", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/contents/.github/workflows", method: "GET", parameters: hdrs });
       const wf = x && (x.data || x);
       if (Array.isArray(wf) && wf.length > 0) hasWorkflows = true;
     } catch (e) { hasWorkflows = false; }
     try {
-      const x = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: "/repos/" + repo + "/contents/package.json", method: "GET", parameters: hdrs });
+      const x = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: "/repos/" + repo + "/contents/package.json", method: "GET", parameters: hdrs });
       const pkg = x && (x.data || x);
       if (pkg && pkg.content) {
         const txt = b64decode(pkg.content);

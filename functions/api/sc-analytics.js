@@ -28,7 +28,7 @@ export async function onRequest(context) {
 
     const base = "https://www.googleapis.com/webmasters/v3/sites/" + encodeURIComponent(site) + "/searchAnalytics/query";
 
-    const totalsRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: base, method: "POST", body: Object.assign({}, body, { rowLimit: 1 }) });
+    const totalsRes = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: base, method: "POST", body: Object.assign({}, body, { rowLimit: 1 }) });
     const totalsData = totalsRes && (totalsRes.data || totalsRes);
     let clicks = 0, impressions = 0, position = 0, ctr = 0;
     if (totalsData && Array.isArray(totalsData.rows) && totalsData.rows.length) {
@@ -39,7 +39,7 @@ export async function onRequest(context) {
       ctr = r.ctr || 0;
     }
 
-    const qRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: base, method: "POST", body: Object.assign({}, body, { dimensions: ["query"], rowLimit: 20 }) });
+    const qRes = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: base, method: "POST", body: Object.assign({}, body, { dimensions: ["query"], rowLimit: 20 }) });
     const qData = qRes && (qRes.data || qRes);
     const topQueries = (qData && Array.isArray(qData.rows) ? qData.rows : []).map((r) => ({
       query: (r.keys && r.keys[0]) || "",
@@ -48,7 +48,7 @@ export async function onRequest(context) {
       position: r.position || 0,
     }));
 
-    const pRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: base, method: "POST", body: Object.assign({}, body, { dimensions: ["page"], rowLimit: 20 }) });
+    const pRes = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: base, method: "POST", body: Object.assign({}, body, { dimensions: ["page"], rowLimit: 20 }) });
     const pData = pRes && (pRes.data || pRes);
     const topPages = (pData && Array.isArray(pData.rows) ? pData.rows : []).map((r) => ({
       page: (r.keys && r.keys[0]) || "",
@@ -57,7 +57,7 @@ export async function onRequest(context) {
       position: r.position || 0,
     }));
 
-    const pcRes = await proxyExecute(env, { connectedAccountId: acc.id, endpoint: base, method: "POST", body: Object.assign({}, body, { dimensions: ["page"], rowLimit: 1000 }) });
+    const pcRes = await proxyExecute(env, { connectedAccountId: acc.id, userId: userId, endpoint: base, method: "POST", body: Object.assign({}, body, { dimensions: ["page"], rowLimit: 1000 }) });
     const pcData = pcRes && (pcRes.data || pcRes);
     const pagesWithImpressions = (pcData && Array.isArray(pcData.rows)) ? pcData.rows.length : 0;
 
