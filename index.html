@@ -140,6 +140,7 @@
             <a href="#sec-ai">AI readiness</a>
             <a href="#sec-pages">Pages count</a>
             <a href="#sec-fetchable">Pages Google can fetch</a>
+            <a href="#sec-mentions">Brand mentions</a>
             <a href="#sec-audits">Failed audits</a>
             <a href="integrations.html">Integrations</a>
           </nav>
@@ -240,6 +241,17 @@
         </div>
       </section>
 
+      <!-- Brand mentions -->
+      <section id="sec-mentions" class="section section--report">
+        <div class="container">
+          <div class="section-head">
+            <h3>Brand mentions</h3>
+            <p class="section-sub">Other websites that mention the checked site's name in Bing search results. This section is separate from the scored checks and does not change the score.</p>
+          </div>
+          <div id="brandMentions" class="mentions"></div>
+        </div>
+      </section>
+
       <!-- AI explain -->
       <section id="sec-aiexplain" class="section section--report">
         <div class="container">
@@ -308,6 +320,7 @@
 
   <script src="app-checks.js"></script>
   <script src="app-core.js"></script>
+  <script src="app-mentions.js"></script>
   <script src="app-report.js"></script>
   <script src="app-ui.js"></script>
   <script src="app-ai.js"></script>
