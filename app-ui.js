@@ -30,27 +30,63 @@ function buildFixPrompt(id, audit, url) {
   ].filter(Boolean).join("\n");
 }
 
-function renderPsi(data, url) {
-  const lhr = data.lighthouseResult;
-  if (!lhr) throw new Error("No Lighthouse result returned.");
+function renderScoreBreakdown(score) {
+  if (!scoreBreakdownEl) return;
+  if (!score || score.overall == null) {
+    scoreBreakdownEl.innerHTML = "";
+    return;
+  }
+  const rows = SCORE_CATS.map((c) => {
+    const cat = score.categories[c.key];
+    const lhText = cat.lighthouse != null ? String(cat.lighthouse) : "not available";
+    let deltaText;
+    if (cat.mode === "lighthouse") {
+      deltaText = (cat.delta > 0 ? "+" : "") + cat.delta + (cat.capped ? " (capped 0-100)" : "");
+    } else if (cat.mode === "checks") {
+      deltaText = "from site checks only";
+    } else {
+      deltaText = "not checked";
+    }
+    const finalText = cat.final != null ? String(cat.final) : "—";
+    return `<div class="score-breakdown-row"><span class="sb-cat">${esc(c.label)}</span><span class="sb-lh">Lighthouse ${esc(lhText)}</span><span class="sb-checks">${esc(cat.passed + "/" + cat.checked)} site checks passed</span><span class="sb-delta">${esc(deltaText)}</span><span class="sb-final">${esc(finalText)}</span></div>`;
+  }).join("");
+  const finals = SCORE_CATS.map((c) => score.categories[c.key].final).filter((n) => n != null);
+  const summary = finals.length
+    ? "Overall = average of measured category scores = (" + finals.join(" + ") + ") / " + finals.length + " = " + score.overall
+    : "Overall = not checked (no measured scores)";
+  scoreBreakdownEl.innerHTML = `<div class="score-breakdown-head">How the score was made</div>${rows}<div class="score-breakdown-sum">${esc(summary)}</div>`;
+}
 
-  const cats = lhr.categories || {};
-  const scores = {
-    performance: cats.performance ? Math.round((cats.performance.score || 0) * 100) : 0,
-    accessibility: cats.accessibility ? Math.round((cats.accessibility.score || 0) * 100) : 0,
-    "best-practices": cats["best-practices"] ? Math.round((cats["best-practices"].score || 0) * 100) : 0,
-    seo: cats.seo ? Math.round((cats.seo.score || 0) * 100) : 0,
-  };
-  const avg = Math.round((scores.performance + scores.accessibility + scores["best-practices"] + scores.seo) / 4);
+function renderScoreResult(score, url) {
+  const overall = score ? score.overall : null;
+  scoreUrl.textContent = url || "";
+  if (overall == null) {
+    overallScoreEl.textContent = "—";
+    setRing(0);
+    scoreSummary.textContent = "No measured checks available.";
+    if (gradeBadgeEl) {
+      gradeBadgeEl.textContent = "";
+      gradeBadgeEl.className = "grade-badge";
+      gradeBadgeEl.setAttribute("aria-label", "Grade");
+    }
+    const gradeSentenceEl = $("#gradeSentence");
+    if (gradeSentenceEl) gradeSentenceEl.textContent = "";
+    document.querySelectorAll(".score-card").forEach((card) => {
+      card.querySelector(".card-num").textContent = "—";
+      card.classList.remove("green", "yellow", "red");
+      card.querySelector(".card-status").textContent = "Not checked";
+    });
+    if (scoreBreakdownEl) scoreBreakdownEl.innerHTML = "";
+    return;
+  }
 
-  countUp(overallScoreEl, avg, 1100);
-  setRing(avg);
-  const g = gradeInfo(avg);
-  scoreSummary.textContent = "Overall score " + avg + " / 100";
-  scoreUrl.textContent = (data.id || url);
+  countUp(overallScoreEl, overall, 1100);
+  setRing(overall);
+  const g = gradeInfo(overall);
+  scoreSummary.textContent = "Overall score " + overall + " / 100" + (score.lighthouseAvailable ? "" : " — PageSpeed unavailable, score from site checks only");
   if (gradeBadgeEl) {
     gradeBadgeEl.textContent = g.grade;
-    gradeBadgeEl.className = "grade-badge " + scoreClass(avg);
+    gradeBadgeEl.className = "grade-badge " + scoreClass(overall);
     gradeBadgeEl.setAttribute("aria-label", "Grade " + g.grade);
   }
   const gradeSentence = $("#gradeSentence");
@@ -58,16 +94,30 @@ function renderPsi(data, url) {
 
   document.querySelectorAll(".score-card").forEach((card) => {
     const key = card.getAttribute("data-cat");
-    const n = scores[key];
-    countUp(card.querySelector(".card-num"), n, 900);
-    card.classList.remove("green", "yellow", "red");
-    card.classList.add(scoreClass(n));
+    const cat = score.categories[key];
+    const n = cat ? cat.final : null;
+    const num = card.querySelector(".card-num");
     const status = card.querySelector(".card-status");
+    card.classList.remove("green", "yellow", "red");
+    if (n == null) {
+      num.textContent = "—";
+      status.textContent = "Not checked";
+      return;
+    }
+    countUp(num, n, 900);
+    card.classList.add(scoreClass(n));
     status.textContent = n >= 90 ? "Good" : n >= 50 ? "Needs work" : "Poor";
   });
 
-  if (avg >= 90) celebrate();
+  renderScoreBreakdown(score);
+  if (overall >= 90) celebrate();
+}
 
+function renderPsi(data, url, siteData) {
+  const lhr = data.lighthouseResult;
+  if (!lhr) throw new Error("No Lighthouse result returned.");
+  const score = computeScore(data, siteData || null);
+  renderScoreResult(score, url);
   renderMetrics(lhr);
   renderFixes(lhr);
 }
@@ -121,24 +171,18 @@ form.addEventListener("submit", async (e) => {
   const psiData = strategy === "desktop" ? psiDesktop : psiMobile;
   const psiErr = strategy === "desktop" ? psiDesktopErr : psiMobileErr;
 
+  const score = computeScore(psiData || null, siteData || null);
   if (psiData) {
-    try { renderPsi(psiData, url); }
-    catch (err) { /* ignore */ }
-  }
-
-  if (!psiData && psiErr) {
-    const msg = psiErr.message || "PageSpeed check failed.";
+    try { renderPsi(psiData, url, siteData || null); }
+    catch (err) {
+      renderScoreResult(score, url);
+      fixListEl.innerHTML = `<p class="panel-sub">Could not render PageSpeed audits: ${esc(err.message || "unknown error")}</p>`;
+    }
+  } else {
+    const msg = psiErr ? (psiErr.message || "PageSpeed check failed.") : "PageSpeed results unavailable.";
     fixListEl.innerHTML = `<p class="panel-sub">${esc(msg)}</p>`;
     metricsEl.innerHTML = "";
-    overallScoreEl.textContent = "—";
-    setRing(0);
-    scoreSummary.textContent = "PageSpeed unavailable";
-    scoreUrl.textContent = url;
-    document.querySelectorAll(".score-card").forEach((c) => {
-      c.querySelector(".card-num").textContent = "—";
-      c.classList.remove("green", "yellow", "red");
-      c.querySelector(".card-status").textContent = "";
-    });
+    renderScoreResult(score, url);
   }
 
   const errors = [];
@@ -156,7 +200,7 @@ form.addEventListener("submit", async (e) => {
     results.prepend(note);
   }
 
-  lastResult = { psiData: psiData, psiMobile: psiMobile, psiDesktop: psiDesktop, siteData: siteData, url: url, strategy: strategy };
+  lastResult = { psiData: psiData, psiMobile: psiMobile, psiDesktop: psiDesktop, siteData: siteData, url: url, strategy: strategy, score: score };
   if (siteData) {
     renderPreviews(siteData, url);
     renderAiReadiness(siteData.aiReadiness);
@@ -166,21 +210,15 @@ form.addEventListener("submit", async (e) => {
   renderAiExplainCard();
   renderDevicePreviews(lastResult);
   results.classList.remove("hidden");
-  if (psiData) {
-    try {
-      const lhr = psiData.lighthouseResult || {};
-      const cats = lhr.categories || {};
-      const scores = {
-        performance: cats.performance ? Math.round((cats.performance.score || 0) * 100) : 0,
-        accessibility: cats.accessibility ? Math.round((cats.accessibility.score || 0) * 100) : 0,
-        "best-practices": cats["best-practices"] ? Math.round((cats["best-practices"].score || 0) * 100) : 0,
-        seo: cats.seo ? Math.round((cats.seo.score || 0) * 100) : 0,
-      };
-      const avg = Math.round((scores.performance + scores.accessibility + scores["best-practices"] + scores.seo) / 4);
-      if (miniScore) miniScore.textContent = avg;
-      const g = gradeInfo(avg);
-      if (miniGrade) { miniGrade.textContent = g.grade; miniGrade.className = "mini-grade " + scoreClass(avg); }
-    } catch (e) {}
+  if (miniScore) miniScore.textContent = score.overall != null ? String(score.overall) : "—";
+  if (miniGrade) {
+    if (score.overall != null) {
+      const g = gradeInfo(score.overall);
+      miniGrade.textContent = g.grade;
+      miniGrade.className = "mini-grade " + scoreClass(score.overall);
+    } else {
+      miniGrade.textContent = "";
+    }
   }
   if (miniUrl) miniUrl.textContent = url;
   updateMiniHeader();
@@ -297,23 +335,26 @@ function buildReportText() {
   if (lastResult.siteData) {
     lines.push("Final URL: " + (lastResult.siteData.finalUrl || ""));
   }
-  if (lastResult.psiData) {
-    const lhr = lastResult.psiData.lighthouseResult || {};
-    const cats = lhr.categories || {};
-    const scores = {
-      performance: cats.performance ? Math.round((cats.performance.score || 0) * 100) : 0,
-      accessibility: cats.accessibility ? Math.round((cats.accessibility.score || 0) * 100) : 0,
-      "best-practices": cats["best-practices"] ? Math.round((cats["best-practices"].score || 0) * 100) : 0,
-      seo: cats.seo ? Math.round((cats.seo.score || 0) * 100) : 0,
-    };
-    const avg = Math.round((scores.performance + scores.accessibility + scores["best-practices"] + scores.seo) / 4);
-    const g = gradeInfo(avg);
-    lines.push("Overall score: " + avg + " (" + g.grade + ")");
-    lines.push("Performance: " + scores.performance);
-    lines.push("Accessibility: " + scores.accessibility);
-    lines.push("Best Practices: " + scores["best-practices"]);
-    lines.push("SEO: " + scores.seo);
+  const score = computeScore(lastResult.psiData || null, lastResult.siteData || null);
+  if (score.overall != null) {
+    const g = gradeInfo(score.overall);
+    lines.push("Overall score: " + score.overall + " (" + g.grade + ")");
+    SCORE_CATS.forEach((c) => {
+      const cat = score.categories[c.key];
+      let line = c.label + ": " + (cat.final != null ? cat.final : "not checked");
+      if (cat.mode === "lighthouse") {
+        line += " (Lighthouse " + cat.lighthouse + (cat.delta >= 0 ? " +" : " ") + cat.delta + " from site checks, " + cat.passed + "/" + cat.checked + " passed" + (cat.capped ? ", capped 0-100" : "") + ")";
+      } else if (cat.mode === "checks") {
+        line += " (Lighthouse not available, site checks only, " + cat.passed + "/" + cat.checked + " passed)";
+      } else {
+        line += " (not checked)";
+      }
+      lines.push(line);
+    });
+    const finals = SCORE_CATS.map((c) => score.categories[c.key].final).filter((n) => n != null);
+    lines.push("Score breakdown: overall = average of (" + finals.join(" + ") + ") / " + finals.length + " = " + score.overall);
   } else {
+    lines.push("Overall score: not checked");
     lines.push("PageSpeed: unavailable");
   }
   if (lastResult.siteData) {
@@ -398,16 +439,20 @@ function buildReportPayload() {
   const r = lastResult;
   if (!r) return null;
   const out = { url: r.url };
-  if (r.psiData) {
-    const lhr = r.psiData.lighthouseResult || {};
-    const cats = lhr.categories || {};
-    out.scores = {
-      performance: cats.performance ? Math.round((cats.performance.score || 0) * 100) : null,
-      accessibility: cats.accessibility ? Math.round((cats.accessibility.score || 0) * 100) : null,
-      bestPractices: cats["best-practices"] ? Math.round((cats["best-practices"].score || 0) * 100) : null,
-      seo: cats.seo ? Math.round((cats.seo.score || 0) * 100) : null,
-    };
-  }
+  const score = computeScore(r.psiData || null, r.siteData || null);
+  out.overallScore = score.overall;
+  out.scores = {
+    performance: score.categories.performance.final,
+    accessibility: score.categories.accessibility.final,
+    bestPractices: score.categories["best-practices"].final,
+    seo: score.categories.seo.final,
+  };
+  out.scoreBreakdown = {
+    performance: score.categories.performance,
+    accessibility: score.categories.accessibility,
+    bestPractices: score.categories["best-practices"],
+    seo: score.categories.seo,
+  };
   if (r.siteData) {
     const d = r.siteData;
     out.httpStatus = d.response && d.response.status;
