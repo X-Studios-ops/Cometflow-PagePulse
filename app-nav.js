@@ -33,7 +33,7 @@
     {
       label: "Tools",
       items: [
-        { id: "sec-aiexplain", text: "AI explain", dot: "ai" },
+        { href: "/ai", text: "AI chat", icon: "ai" },
         { id: "sec-badge", text: "Score badge", icon: "badge" },
         { id: "manualReview", text: "Manual review" }
       ]
@@ -48,6 +48,7 @@
   ];
 
   var ICONS = {
+    ai: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
     hub: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M10.5 6.5l1.2-1.2a4 4 0 0 1 5.6 5.6l-1.2 1.2"/><path d="M13.5 17.5l-1.2 1.2a4 4 0 0 1-5.6-5.6l1.2-1.2"/></svg>',
     gsc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/><path d="M8 12.5l1.7-2.3 1.5 1.8 1.4-2.6 1.1 3"/></svg>',
     ga: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 18v-6"/><path d="M12 18V6"/><path d="M18 18v-7"/></svg>',
@@ -73,19 +74,8 @@
     notify._timer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
 
-  function ensureSectionIds() {
-    var aiCard = document.getElementById("aiExplainCard");
-    if (aiCard) {
-      var sec = aiCard.closest("section");
-      if (sec && !sec.id) sec.id = "sec-aiexplain";
-    }
-  }
-
   function isConnected(kind) {
     try {
-      if (kind === "ai") {
-        return !!(localStorage.getItem("pp_gemini_key") || localStorage.getItem("pp_openrouter_key"));
-      }
       if (kind === "github" && localStorage.getItem("pp_github_token")) return true;
       if (typeof connectStatus === "undefined" || !connectStatus) return false;
       if (kind === "gsc") return !!(connectStatus["GOOGLE_SEARCH_CONSOLE"] && connectStatus["GOOGLE_SEARCH_CONSOLE"].connected);
@@ -302,7 +292,6 @@
   }
 
   function init() {
-    ensureSectionIds();
     build();
     window.addEventListener("scroll", spy, { passive: true });
     window.addEventListener("resize", spy);

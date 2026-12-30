@@ -1,5 +1,45 @@
 /* Brand logo + wordmark, footer links, manual review payment lines, legal pages. */
 
+/* ---------- Header right actions + top AI link ---------- */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.site-ai-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(25, 195, 245, 0.45);
+  background: linear-gradient(135deg, rgba(25, 195, 245, 0.14), rgba(106, 77, 246, 0.12));
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+.site-ai-link::before {
+  content: "\2726";
+  color: #19c3f5;
+  font-size: 12px;
+  line-height: 1;
+}
+.site-ai-link:hover {
+  border-color: #19c3f5;
+  background: linear-gradient(135deg, rgba(25, 195, 245, 0.24), rgba(106, 77, 246, 0.2));
+  transform: translateY(-1px);
+}
+@media (max-width: 640px) {
+  .site-ai-link { display: none; }
+  .header-right { gap: 8px; }
+}
+
+
 /* ---------- Header brand ---------- */
 .brand { text-decoration: none; }
 .brand-logo {

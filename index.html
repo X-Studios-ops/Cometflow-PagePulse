@@ -27,10 +27,13 @@
           <p class="tagline">Free website checker by X Studios Ops</p>
         </div>
       </div>
-      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
-        <span class="toggle-icon" aria-hidden="true">☾</span>
-        <span class="toggle-label">Dark</span>
-      </button>
+      <div class="header-right">
+        <a class="site-ai-link" href="/ai">AI</a>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+          <span class="toggle-icon" aria-hidden="true">☾</span>
+          <span class="toggle-label">Dark</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -144,7 +147,6 @@
             <a href="#sec-pages">Pages count</a>
             <a href="#sec-fetchable">Pages Google can fetch</a>
             <a href="#sec-mentions">Brand mentions</a>
-            <a href="#sec-ai-visibility">AI visibility</a>
             <a href="#sec-audits">Failed audits</a>
             <a href="integrations.html">Integrations</a>
           </nav>
@@ -256,28 +258,6 @@
         </div>
       </section>
 
-      <!-- AI visibility -->
-      <section id="sec-ai-visibility" class="section section--report">
-        <div class="container">
-          <div class="section-head">
-            <h3>AI visibility</h3>
-            <p class="section-sub">Ask five AI models if they know the checked site. Calls go directly from your browser with your own API keys. This section is separate from the scored checks and does not change the score.</p>
-          </div>
-          <div id="aiVisibility" class="mentions ai-vis"></div>
-        </div>
-      </section>
-
-      <!-- AI explain -->
-      <section id="sec-aiexplain" class="section section--report">
-        <div class="container">
-          <div class="section-head">
-            <h3>AI explain this report</h3>
-            <p class="section-sub">Bring your own key. The key stays in this browser only and is never sent to our server.</p>
-          </div>
-          <div id="aiExplainCard" class="ai-explain"></div>
-        </div>
-      </section>
-
       <!-- Failed audits -->
       <section id="sec-audits" class="section section--report">
         <div class="container">
@@ -336,10 +316,8 @@
   <script src="app-checks.js"></script>
   <script src="app-core.js"></script>
   <script src="app-mentions.js"></script>
-  <script src="app-aivis.js"></script>
   <script src="app-report.js"></script>
   <script src="app-ui.js"></script>
-  <script src="app-ai.js"></script>
   <script src="app-badge.js"></script>
   <script src="app-nav.js"></script>
 </body>

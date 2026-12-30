@@ -237,8 +237,8 @@ form.addEventListener("submit", async (e) => {
     renderPagesCount(siteData.sitemap);
     fetchFetchable(url);
   }
-  renderAiExplainCard();
   if (typeof renderHowToFix === "function") renderHowToFix();
+  if (typeof saveCheckContext === "function") saveCheckContext(lastResult);
   renderDevicePreviews(lastResult);
   results.classList.remove("hidden");
   if (miniScore) miniScore.textContent = score.overall != null ? String(score.overall) : "—";
@@ -462,81 +462,32 @@ async function fetchFetchable(url) {
 }
 
 /* ============================================================
-   BYOK AI explain
+   Save a short check summary for the AI chat page
    ============================================================ */
-const AI_PROVIDER_KEY = "pp_ai_provider";
-const GEMINI_KEY_STORAGE = "pp_gemini_key";
-const OPENROUTER_KEY_STORAGE = "pp_openrouter_key";
-const GITHUB_TOKEN_STORAGE = "pp_github_token";
-
-function getAiProvider() { return localStorage.getItem(AI_PROVIDER_KEY) || "gemini"; }
-function getAiKey(provider) {
-  return localStorage.getItem(provider === "openrouter" ? OPENROUTER_KEY_STORAGE : GEMINI_KEY_STORAGE) || "";
-}
-function setAiKey(provider, key) {
-  if (provider === "openrouter") localStorage.setItem(OPENROUTER_KEY_STORAGE, key);
-  else localStorage.setItem(GEMINI_KEY_STORAGE, key);
-  localStorage.setItem(AI_PROVIDER_KEY, provider);
-}
-function removeAiKey(provider) {
-  if (provider === "openrouter") localStorage.removeItem(OPENROUTER_KEY_STORAGE);
-  else localStorage.removeItem(GEMINI_KEY_STORAGE);
-}
-
-function buildReportPayload() {
-  const r = lastResult;
-  if (!r) return null;
-  const out = { url: r.url };
-  const score = computeScore(r.psiData || null, r.siteData || null);
-  out.overallScore = score.overall;
-  out.scores = {
-    performance: score.categories.performance.final,
-    accessibility: score.categories.accessibility.final,
-    bestPractices: score.categories["best-practices"].final,
-    seo: score.categories.seo.final,
-  };
-  out.scoreBreakdown = {
-    performance: score.categories.performance,
-    accessibility: score.categories.accessibility,
-    bestPractices: score.categories["best-practices"],
-    seo: score.categories.seo,
-  };
-  const m = r.mentions;
-  out.brandMentions = m ? (m.status === "ok" ? {
-    status: "ok",
-    brand: m.brand,
-    domain: m.domain,
-    count: m.count,
-    source: m.source,
-    scannedResults: m.scannedResults,
-    sites: (m.sites || []).map((s) => ({ domain: s.domain, title: s.title, url: s.url })),
-    notPartOfScore: true,
-  } : {
-    status: "unavailable",
-    reason: m.reason || "Bing search is not available today.",
-    notPartOfScore: true,
-  }) : null;
-  if (r.siteData) {
-    const d = r.siteData;
-    out.httpStatus = d.response && d.response.status;
-    out.ttfbMs = d.response && d.response.ttfbMs;
-    out.finalIsHttps = d.https && d.https.finalIsHttps;
-    out.brokenLinkCount = (d.brokenLinks || []).length;
-    out.missingAlt = d.images ? d.images.missingAlt : null;
-    out.totalImages = d.images ? d.images.total : null;
-    out.sitemapPages = d.sitemap ? d.sitemap.count : null;
-    out.aiReadiness = d.aiReadiness ? {
-      verdict: d.aiReadiness.verdict,
-      llmsTxt: d.aiReadiness.llmsTxt && d.aiReadiness.llmsTxt.present,
-      llmsFullTxt: d.aiReadiness.llmsFullTxt && d.aiReadiness.llmsFullTxt.present,
-      blockedBots: Object.entries(d.aiReadiness.bots || {}).filter(([k, v]) => v.status === "blocked").map(([k]) => k),
-      allowedBots: Object.entries(d.aiReadiness.bots || {}).filter(([k, v]) => v.status === "allowed").map(([k]) => k),
-    } : null;
-    out.failingChecks = (d.checks || []).filter((c) => c.status !== "pass").map((c) => ({ id: c.id, status: c.status, title: c.title })).slice(0, 20);
-    out.headers = d.headers ? Object.keys(d.headers).slice(0, 30) : null;
-  }
-  out.fixes = Array.isArray(r.fixes) ? r.fixes : [];
-  return out;
+function saveCheckContext(result) {
+  if (!result) return;
+  try {
+    const score = result.score || computeScore(result.psiData || null, result.siteData || null);
+    const cats = {};
+    SCORE_CATS.forEach((c) => {
+      const cat = score.categories[c.key];
+      if (cat && cat.final != null) cats[c.label] = cat.final;
+    });
+    let failed = [];
+    if (result.siteData && typeof buildSiteChecks === "function") {
+      const rows = flattenSiteChecks(buildSiteChecks(result.siteData) || []);
+      failed = rows.filter((r) => r.status === "fail").map((r) => r.label + (r.value ? " (" + r.value + ")" : "")).slice(0, 25);
+    }
+    const topFixes = Array.isArray(result.fixes) ? result.fixes.slice(0, 8).map((f) => f.name).filter(Boolean) : [];
+    const ctx = {
+      siteUrl: result.url || "",
+      overallScore: score.overall != null ? score.overall : null,
+      categoryScores: cats,
+      failedChecks: failed,
+      topFixes: topFixes,
+    };
+    sessionStorage.setItem("pp_last_check", JSON.stringify(ctx));
+  } catch (e) {}
 }
 
 

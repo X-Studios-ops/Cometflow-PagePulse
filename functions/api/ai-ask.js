@@ -9,7 +9,7 @@ const PROVIDERS = {
     build: (key, prompt, model) => ({
       url: "https://api.openai.com/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 500, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content,
   },
@@ -17,7 +17,7 @@ const PROVIDERS = {
     build: (key, prompt, model) => ({
       url: "https://api.anthropic.com/v1/messages",
       headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 500, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => data && data.content && data.content[0] && data.content[0].text,
   },
@@ -25,7 +25,7 @@ const PROVIDERS = {
     build: (key, prompt, model) => ({
       url: "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key),
       headers: { "Content-Type": "application/json" },
-      body: { contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 120 } },
+      body: { contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 500 } },
     }),
     read: (data) => data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts.map((p) => p.text || "").join(""),
   },
@@ -33,7 +33,7 @@ const PROVIDERS = {
     build: (key, prompt, model) => ({
       url: "https://api.moonshot.ai/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 500, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content,
   },
@@ -41,7 +41,7 @@ const PROVIDERS = {
     build: (key, prompt, model) => ({
       url: "https://api.llama.com/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: { model, max_tokens: 120, messages: [{ role: "user", content: prompt }] },
+      body: { model, max_tokens: 500, messages: [{ role: "user", content: prompt }] },
     }),
     read: (data) => (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || (data && data.completion_message && data.completion_message.content && data.completion_message.content.text),
   },
@@ -79,7 +79,7 @@ export async function onRequest(context) {
   if (ALIASES[provider]) provider = ALIASES[provider];
   const key = String((body && body.key) || "").trim();
   const model = String((body && body.model) || "").trim().slice(0, 120);
-  const prompt = String((body && body.prompt) || "").trim().slice(0, 4000);
+  const prompt = String((body && body.prompt) || "").trim().slice(0, 8000);
   if (!PROVIDERS[provider]) return json({ ok: false, reason: "Unknown provider." }, 400);
   if (!key) return json({ ok: false, reason: "No key provided." }, 400);
   if (!model) return json({ ok: false, reason: "No model name provided." }, 400);
@@ -87,7 +87,7 @@ export async function onRequest(context) {
 
   const spec = PROVIDERS[provider].build(key, prompt, model);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), 30000);
   let res;
   try {
     res = await fetch(spec.url, { method: "POST", headers: spec.headers, body: JSON.stringify(spec.body), signal: controller.signal });
@@ -115,5 +115,5 @@ export async function onRequest(context) {
   if (!answer || !String(answer).trim()) {
     return json({ ok: false, reason: "The provider returned an empty answer." }, 200);
   }
-  return json({ ok: true, text: String(answer).trim().slice(0, 1200) }, 200);
+  return json({ ok: true, text: String(answer).trim().slice(0, 4000) }, 200);
 }

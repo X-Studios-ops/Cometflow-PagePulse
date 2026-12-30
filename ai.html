@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI chat — Cometflow SiteSage</title>
+  <meta name="description" content="Chat with SiteSage AI about your website check: scores, failed checks, fixes and SEO. Bring your own API key and model." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="fix-mobile.css" />
+  <link rel="stylesheet" href="brand.css" />
+  <link rel="stylesheet" href="ai-chat.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+</head>
+<body class="chat-page">
+  <header class="site-header chat-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="chat-back" href="/" aria-label="Back to the checker">←</a>
+        <img class="brand-logo" src="assets/logo-mark.svg" alt="" width="42" height="36" />
+        <div class="brand-text">
+          <h1 class="brand-title"><span class="bw-comet">Cometflow</span><span class="bw-sage">SiteSage</span></h1>
+          <p class="tagline">AI chat</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+          <span class="toggle-icon" aria-hidden="true">☾</span>
+          <span class="toggle-label">Dark</span>
+        </button>
+        <button id="chatMenuBtn" class="chat-menu-btn" type="button" aria-label="Open chat menu" aria-controls="chatDrawer" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="chat-shell">
+    <section class="chat-panel" aria-label="SiteSage AI chat">
+      <div class="chat-top">
+        <div class="chat-top-left">
+          <span class="chat-mark" aria-hidden="true">✦</span>
+          <div class="chat-top-text">
+            <p class="chat-top-title">SiteSage AI</p>
+            <p id="chatProviderLine" class="chat-top-sub">OpenAI · model not set · key not set</p>
+          </div>
+        </div>
+        <div id="checkContextChip" class="chat-context-chip">No check has run on this site yet.</div>
+      </div>
+
+      <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+      <div class="chat-composer-wrap">
+        <form id="chatForm" class="chat-composer" novalidate>
+          <label for="chatInput" class="sr-only">Message</label>
+          <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Ask about your site, score or fixes…" aria-label="Message"></textarea>
+          <button type="submit" id="chatSendBtn" class="chat-send-btn" disabled>Send</button>
+          <button type="button" id="chatStopBtn" class="chat-stop-btn chat-hidden" aria-label="Stop reply">Stop</button>
+        </form>
+        <p class="chat-note">Answers are only as good as the API key and model you add. Check important details yourself.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="drawerBackdrop" class="chat-backdrop"></div>
+
+  <aside id="chatDrawer" class="chat-drawer" aria-label="Chat menu" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <p class="drawer-kicker">Chat menu</p>
+        <p class="drawer-title">Settings &amp; chats</p>
+      </div>
+      <button id="drawerCloseBtn" class="drawer-close" type="button" aria-label="Close chat menu">×</button>
+    </div>
+    <div class="drawer-body">
+      <section class="drawer-block key-card" aria-label="API key settings">
+        <p class="drawer-block-kicker">AI provider</p>
+        <h2 class="drawer-block-title">API key</h2>
+        <label class="field-label" for="chatProvider">Provider</label>
+        <select id="chatProvider" class="chat-select">
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="moonshot">Moonshot (Kimi)</option>
+          <option value="meta">Meta</option>
+        </select>
+        <label class="field-label" for="chatModel">Model name</label>
+        <input id="chatModel" class="chat-input" type="text" placeholder="Enter model name" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <label class="field-label" for="chatKey">API key</label>
+        <input id="chatKey" class="chat-input" type="password" placeholder="Paste your API key" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <div class="key-actions">
+          <button id="saveKeyBtn" class="drawer-btn primary" type="button">Save</button>
+          <button id="clearKeyBtn" class="drawer-btn" type="button">Clear</button>
+        </div>
+        <p id="keySavedState" class="key-saved-state" role="status"></p>
+      </section>
+
+      <section class="drawer-block integrations-block" aria-label="Integrations">
+        <p class="drawer-block-kicker">Connect</p>
+        <a class="drawer-link" href="/integrations">
+          <span class="drawer-link-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M10.5 6.5l1.2-1.2a4 4 0 0 1 5.6 5.6l-1.2 1.2"/><path d="M13.5 17.5l-1.2 1.2a4 4 0 0 1-5.6-5.6l1.2-1.2"/></svg>
+          </span>
+          <span class="drawer-link-body">
+            <strong>Integrations</strong>
+            <small>Search Console, Analytics, GitHub</small>
+          </span>
+          <span class="drawer-link-arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
+
+      <section class="drawer-block chats-block" aria-label="Chats">
+        <div class="chats-head">
+          <div>
+            <p class="drawer-block-kicker">Your chats</p>
+            <h2 class="drawer-block-title">Chats</h2>
+          </div>
+          <button id="newChatBtn" class="drawer-btn primary new-chat-btn" type="button">+ New chat</button>
+        </div>
+        <div id="pinnedChats" class="chat-list-wrap"></div>
+        <div id="recentChats" class="chat-list-wrap"></div>
+        <p id="noChatsNote" class="drawer-empty">No chats yet. Start a new chat.</p>
+      </section>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app-chat.js"></script>
+</body>
+</html>
