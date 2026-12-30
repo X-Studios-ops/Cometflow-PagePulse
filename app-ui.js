@@ -120,6 +120,7 @@ function renderPsi(data, url, siteData) {
   renderScoreResult(score, url);
   renderMetrics(lhr);
   renderFixes(lhr);
+  if (typeof renderHowToFix === "function") renderHowToFix();
 }
 
 form.addEventListener("submit", async (e) => {
@@ -195,6 +196,7 @@ form.addEventListener("submit", async (e) => {
     fixListEl.innerHTML = `<p class="panel-sub">${esc(msg)}</p>`;
     metricsEl.innerHTML = "";
     renderScoreResult(score, url);
+    if (typeof renderHowToFix === "function") renderHowToFix();
     if (psiBusy) {
       document.querySelectorAll(".score-card").forEach((card) => {
         const status = card.querySelector(".card-status");
@@ -236,6 +238,7 @@ form.addEventListener("submit", async (e) => {
     fetchFetchable(url);
   }
   renderAiExplainCard();
+  if (typeof renderHowToFix === "function") renderHowToFix();
   renderDevicePreviews(lastResult);
   results.classList.remove("hidden");
   if (miniScore) miniScore.textContent = score.overall != null ? String(score.overall) : "—";
@@ -532,6 +535,7 @@ function buildReportPayload() {
     out.failingChecks = (d.checks || []).filter((c) => c.status !== "pass").map((c) => ({ id: c.id, status: c.status, title: c.title })).slice(0, 20);
     out.headers = d.headers ? Object.keys(d.headers).slice(0, 30) : null;
   }
+  out.fixes = Array.isArray(r.fixes) ? r.fixes : [];
   return out;
 }
 
