@@ -51,14 +51,10 @@
   }
 
   function getScore() {
-    if (typeof lastResult === "undefined" || !lastResult || !lastResult.psiData) return null;
-    var lhr = lastResult.psiData.lighthouseResult || {};
-    var cats = lhr.categories || {};
-    var p = cats.performance ? Math.round((cats.performance.score || 0) * 100) : 0;
-    var a = cats.accessibility ? Math.round((cats.accessibility.score || 0) * 100) : 0;
-    var b = cats["best-practices"] ? Math.round((cats["best-practices"].score || 0) * 100) : 0;
-    var s = cats.seo ? Math.round((cats.seo.score || 0) * 100) : 0;
-    return Math.round((p + a + b + s) / 4);
+    if (typeof lastResult === "undefined" || !lastResult) return null;
+    if (typeof computeScore !== "function") return null;
+    var score = computeScore(lastResult.psiData || null, lastResult.siteData || null);
+    return score.overall;
   }
 
   function buildCard() {
@@ -120,7 +116,7 @@
     var code = document.getElementById("badgeCode");
     var score = getScore();
     if (score === null) {
-      preview.innerHTML = '<span class="badge-empty">The badge needs a PageSpeed score. Run a check with PageSpeed available.</span>';
+      preview.innerHTML = '<span class="badge-empty">The badge needs at least one measured score. Run a check first.</span>';
       code.value = "";
       code.setAttribute("data-md", "");
       return;
