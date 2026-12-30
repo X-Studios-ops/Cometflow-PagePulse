@@ -159,7 +159,7 @@ export async function onRequest(context) {
 
   const busy = lastStatus === 429 || lastStatus === 500 || BUSY_RE.test(lastDetail);
   const reason = busy
-    ? "Google PageSpeed is busy right now. Wait about a minute and check again."
+    ? "Some checks were incomplete. Looks like Google is busy right now. Please try again in a minute. Meanwhile, connect your integrations and chat with our AI to make your site even better."
     : (lastDetail || "PageSpeed request failed.");
   return json({ error: reason, status: lastStatus, busy: busy }, busy ? 503 : (lastStatus || 502));
 }
