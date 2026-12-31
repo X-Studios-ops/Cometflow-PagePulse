@@ -10,7 +10,7 @@
       var url = new URL(raw);
       url.protocol = url.protocol.toLowerCase();
       url.hostname = url.hostname.toLowerCase();
-      if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+      if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
       else url.pathname = "";
       return url.toString();
     } catch (e) { return null; }
