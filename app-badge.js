@@ -124,7 +124,7 @@
     var grade = gradeFor(score);
     var pageUrl = SITE_URL;
     try { pageUrl = (typeof lastResult !== "undefined" && lastResult && lastResult.url) ? lastResult.url : SITE_URL; } catch (e) {}
-    var badgeSrc = SITE_URL + "/api/badge?score=" + score + "&grade=" + encodeURIComponent(grade);
+    var badgeSrc = SITE_URL + "/api/badge?url=" + encodeURIComponent(pageUrl);
     var alt = "Cometflow SiteSage score: " + score + "/100 (" + grade + ") checked on " + pageUrl;
     preview.innerHTML = '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" />' +
       '<span class="badge-note">Score ' + esc(score) + ' / 100 · Grade ' + esc(grade) + '</span>';
