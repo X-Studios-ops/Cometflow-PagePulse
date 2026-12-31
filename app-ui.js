@@ -133,6 +133,18 @@ function renderReportUI(result) {
   const score = result.score || computeScore(psiData, siteData);
   lastResult = result;
 
+  const reportContainer = results.querySelector(".container");
+  if (reportContainer) {
+    const existingNote = reportContainer.querySelector(".pp-saved-note");
+    if (existingNote) existingNote.remove();
+    if (result.fromSaved) {
+      const note = document.createElement("p");
+      note.className = "pp-saved-note";
+      note.textContent = "Saved on this device";
+      reportContainer.prepend(note);
+    }
+  }
+
   if (siteData) renderSiteChecks(siteData);
   else siteChecksEl.innerHTML = `<p class="panel-sub">Site check failed: ${esc(result.siteErrorMessage || "unknown error")}</p>`;
 
@@ -216,6 +228,14 @@ form.addEventListener("submit", async (e) => {
   if (!url) {
     showError("Please enter a valid URL.");
     return;
+  }
+
+  if (window.ppHistory) {
+    const saved = window.ppHistory.get(url);
+    if (saved) {
+      window.ppHistory.open(url);
+      return;
+    }
   }
 
   const strategy = (form.querySelector('input[name="strategy"]:checked') || {}).value || "mobile";
