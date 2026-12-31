@@ -260,21 +260,29 @@
 
     function loadAccount(t) {
       ghFetch("/user", t)
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (r.status === 401) throw new Error("The token was rejected. Check that the token is valid and read-only.");
+          if (!r.ok) throw new Error("Could not load your GitHub account.");
+          return r.json();
+        })
         .then(function (user) {
           ghAccount.innerHTML = '<p class="tk-account"><strong>' + esc(user.login) + '</strong>' + (user.name ? ' · ' + esc(user.name) : '') + '</p>';
           ghStatus.textContent = "Connected.";
           return ghFetch("/user/repos?affiliation=owner,collaborator,organization_member&per_page=100&sort=updated", t);
         })
         .then(function (res) {
-          if (!res.ok) throw new Error("Could not load repos");
+          if (!res.ok) throw new Error("Could not load repositories from GitHub.");
           return res.json();
         })
         .then(function (repos) {
           allRepos = Array.isArray(repos) ? repos : [];
           renderRepos(allRepos, ghRepoList, function (t) { inspectManual(t, ghInspect); });
         })
-        .catch(function (e) { ghStatus.textContent = e.message || "Could not connect."; });
+        .catch(function (e) {
+          var msg = (e && e.message) ? e.message : "";
+          if (!msg || /failed to fetch|networkerror|load failed/i.test(msg)) msg = "Could not reach GitHub. Check your connection and try again.";
+          ghStatus.textContent = msg;
+        });
     }
 
     if (token) loadAccount(token);
