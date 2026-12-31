@@ -1,12 +1,18 @@
 // Cloudflare Pages Function: GET /api/fetchable?url=
 // Samples up to 15 sitemap URLs and reports how many Google can fetch.
 
+import { isPrivateHost, validateUrl, isPublicHost } from "./_check-lib.js";
+
 const MAX_SUBREQUESTS = 50;
 const MAX_SAMPLE = 15;
 const TIMEOUT_MS = 15000;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const RATE_LIMIT_MAX = 20;
 
+// Best-effort rate limit: this Map lives in memory for one Worker isolate only.
+// It resets on a new isolate and is not shared between Cloudflare locations.
+// Keep it as the cheap first gate. The Cache API is not used: it is per-location,
+// not atomic, and can be evicted, so it cannot enforce a shared limit reliably.
 const rateMap = new Map();
 function getClientIp(request) { return request.headers.get("CF-Connecting-IP") || request.headers.get("x-forwarded-for") || "unknown"; }
 function rateLimit(ip) {
@@ -18,51 +24,17 @@ function rateLimit(ip) {
   return true;
 }
 
-function isPrivateHost(hostname) {
-  const h = (hostname || "").toLowerCase();
-  if (h === "localhost" || h === "0.0.0.0" || h === "::1" || h === "[::1]") return true;
-  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const a = +ipv4[1], b = +ipv4[2], c = +ipv4[3], d = +ipv4[4];
-    if ([a, b, c, d].some((n) => n > 255)) return true;
-    if (a === 10) return true;
-    if (a === 127) return true;
-    if (a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    if (a >= 224) return true;
-    return false;
-  }
-  if (h.includes(":")) {
-    if (h === "::1") return true;
-    if (/^f[cd]/i.test(h.replace(/^\[/, ""))) return true;
-    if (/^fe[89ab]/i.test(h.replace(/^\[/, ""))) return true;
-    return false;
-  }
-  return false;
-}
-
-function validateUrl(raw) {
-  if (!raw) return null;
-  let v = String(raw).trim();
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(v) && !/^https?:\/\//i.test(v)) return null;
-  if (!/^https?:\/\//i.test(v)) v = "https://" + v;
-  let u;
-  try { u = new URL(v); } catch (e) { return null; }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-  if (u.username || u.password) return null;
-  if (u.port && u.port !== "80" && u.port !== "443") return null;
-  if (!u.hostname) return null;
-  if (isPrivateHost(u.hostname)) return null;
-  return u;
-}
-
-function makeFetcher() {
+function makeFetcher(hostCache) {
   let count = 0;
   async function fetchWithTimeout(url, opts = {}) {
     if (count >= MAX_SUBREQUESTS) throw new Error("Subrequest limit reached");
+    let hostname = "";
+    try { hostname = new URL(url).hostname; } catch (e) { throw new Error("Invalid URL"); }
+    if (!(await isPublicHost(hostname, hostCache))) {
+      const err = new Error("Blocked: private host");
+      err.blocked = true;
+      throw err;
+    }
     count += 1;
     const controller = new AbortController();
     const t = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -188,8 +160,10 @@ export async function onRequest(context) {
   if (!rateLimit(ip)) return json({ error: "Rate limit exceeded." }, 429);
   const target = validateUrl(url.searchParams.get("url"));
   if (!target) return json({ error: "Invalid or blocked URL." }, 400);
+  const hostCache = new Map();
+  if (!(await isPublicHost(target.hostname, hostCache))) return json({ error: "Invalid or blocked URL." }, 400);
 
-  const { fetch: f, count } = makeFetcher();
+  const { fetch: f, count } = makeFetcher(hostCache);
   try {
     const pageRes = await f(target.toString());
     if (!pageRes.ok) { try { await pageRes.arrayBuffer(); } catch (e) {} return json({ error: "Could not fetch site (" + pageRes.status + ")." }, 502); }
@@ -291,6 +265,7 @@ export async function onRequest(context) {
       subrequests: count(),
     }, 200);
   } catch (e) {
+    if (e && e.blocked) return json({ error: "Blocked: private host." }, 400);
     return json({ error: "Fetchable check failed." }, 500);
   }
 }
