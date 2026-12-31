@@ -139,18 +139,41 @@ export async function onRequest(context) {
   const hostCache = new Map();
   if (!(await isPublicHost(target.hostname, hostCache))) return json({ error: "Invalid or blocked URL." }, 400);
 
+  try {
+    const result = await runSiteCheck(target, hostCache);
+    return json(result, 200);
+  } catch (e) {
+    const status = e && e.status ? e.status : 500;
+    const msg = e && e.blocked ? "Blocked: redirect to private host." : (e && e.userMessage ? e.userMessage : "Check failed.");
+    return json({ error: msg }, status);
+  }
+}
+
+// Run the full site check for a validated URL. Shared with the badge endpoint.
+export async function runSiteCheck(target, hostCache) {
   const { fetch: f, rawFetch, count, chain } = makeFetcher(hostCache);
   const t0 = Date.now();
-  try {
+  {
     const pageRes = await f(target.toString());
     const ttfb = Date.now() - t0;
-    if (!pageRes.ok) return json({ error: "Could not fetch site (" + pageRes.status + ")." }, 502);
+    if (!pageRes.ok) {
+      const err = new Error("Could not fetch site (" + pageRes.status + ").");
+      err.status = 502;
+      err.userMessage = err.message;
+      throw err;
+    }
 
     const finalUrl = pageRes.url || target.toString();
     try {
       const fu = new URL(finalUrl);
-      if (isPrivateHost(fu.hostname)) return json({ error: "Blocked: redirect to private host." }, 400);
-    } catch (e) {}
+      if (isPrivateHost(fu.hostname)) {
+        const err = new Error("Blocked: redirect to private host.");
+        err.blocked = true;
+        throw err;
+      }
+    } catch (e) {
+      if (e && e.blocked) throw e;
+    }
 
     const html = (await pageRes.text()).slice(0, 2000000);
     const headers = pageRes.headers;
@@ -486,9 +509,6 @@ export async function onRequest(context) {
       aiReadiness: aiReadiness,
     };
 
-    return json(result, 200);
-  } catch (e) {
-    const msg = e && e.blocked ? "Blocked: redirect to private host." : "Check failed.";
-    return json({ error: msg }, 500);
+    return result;
   }
 }
