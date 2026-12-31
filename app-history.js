@@ -5,17 +5,35 @@
   var STORE_KEY = "pp_saved_scans_v1";
   var MAX_SCANS = 20;
 
+  function normalizeHistoryUrl(raw) {
+    try {
+      var url = new URL(raw);
+      url.protocol = url.protocol.toLowerCase();
+      url.hostname = url.hostname.toLowerCase();
+      if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+      else url.pathname = "";
+      return url.toString();
+    } catch (e) { return null; }
+  }
+
   function readStore() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
       if (!raw) return { last: null, scans: {} };
       var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return { last: null, scans: {} };
-      if (!parsed.scans || typeof parsed.scans !== "object") parsed.scans = {};
-      return parsed;
-    } catch (e) {
-      return { last: null, scans: {} };
-    }
+      if (!parsed || typeof parsed !== "object" || !parsed.scans ||
+          typeof parsed.scans !== "object" || Array.isArray(parsed.scans)) return { last: null, scans: {} };
+      var scans = {};
+      Object.keys(parsed.scans).forEach(function (key) {
+        var entry = parsed.scans[key];
+        if (!entry || typeof entry !== "object" || !entry.result || !entry.url) return;
+        var normalized = normalizeHistoryUrl(entry.url);
+        if (!normalized) return;
+        scans[normalized] = { url: normalized, savedAt: Number(entry.savedAt) || Number(entry.result.savedAt) || 0, result: entry.result };
+      });
+      var last = normalizeHistoryUrl(parsed.last || "");
+      return { last: last && scans[last] ? last : null, scans: scans };
+    } catch (e) { return { last: null, scans: {} }; }
   }
 
   function writeStore(store) {
@@ -80,44 +98,52 @@
 
   function saveScan(result) {
     if (!result || !result.url) return;
+    var normalized = normalizeHistoryUrl(result.url);
+    if (!normalized) return;
+    result.url = normalized;
+    result.savedAt = Date.now();
     var store = readStore();
-    store.scans[result.url] = { url: result.url, savedAt: Date.now(), result: result };
-    store.last = result.url;
+    store.scans[normalized] = { url: normalized, savedAt: result.savedAt, result: result };
+    store.last = normalized;
     var keys = Object.keys(store.scans);
     if (keys.length > MAX_SCANS) {
-      keys.sort(function (a, b) { return ((store.scans[a] && store.scans[a].savedAt) || 0) - ((store.scans[b] && store.scans[b].savedAt) || 0); });
-      while (keys.length > MAX_SCANS) {
-        var old = keys.shift();
-        if (old !== result.url) delete store.scans[old];
-      }
+      keys.sort(function (a, b) { return store.scans[a].savedAt - store.scans[b].savedAt; });
+      while (keys.length > MAX_SCANS) delete store.scans[keys.shift()];
     }
-    if (!writeStore(store)) {
-      if (!dropOldest(store, result.url) || !writeStore(store)) {
-        if (typeof showToast === "function") showToast("Could not save this scan on this device.");
-        return;
-      }
+    if (!writeStore(store) && (!dropOldest(store, normalized) || !writeStore(store))) {
+      if (typeof showToast === "function") showToast("Could not save this scan on this device.");
+      return;
     }
     notifyChanged();
   }
 
   function updateSavedScan(result) {
     if (!result || !result.url) return;
+    var normalized = normalizeHistoryUrl(result.url);
+    if (!normalized) return;
     var store = readStore();
-    if (!store.scans[result.url]) return;
-    store.scans[result.url].result = result;
+    if (!store.scans[normalized]) return;
+    store.scans[normalized].result = result;
+    store.scans[normalized].savedAt = Number(result.savedAt) || store.scans[normalized].savedAt;
     writeStore(store);
+    notifyChanged();
+  }
+
+  function get(url) {
+    var normalized = normalizeHistoryUrl(url);
+    return normalized ? (readStore().scans[normalized] || null) : null;
   }
 
   function open(url) {
+    var normalized = normalizeHistoryUrl(url);
+    if (!normalized) return false;
     var store = readStore();
-    var entry = store.scans[url];
-    if (!entry || !entry.result) return false;
-    if (typeof renderReportUI !== "function") return false;
-    var r = entry.result;
-    r.fromSaved = true;
-    if (urlInput) urlInput.value = r.url || url;
+    var entry = store.scans[normalized];
+    if (!entry || !entry.result || typeof renderReportUI !== "function") return false;
+    var r = Object.assign({}, entry.result, { fromSaved: true, savedAt: entry.savedAt });
+    if (urlInput) urlInput.value = r.url || normalized;
     renderReportUI(r);
-    store.last = url;
+    store.last = normalized;
     writeStore(store);
     var resultsEl = document.getElementById("results");
     if (resultsEl && resultsEl.scrollIntoView) {
@@ -129,10 +155,12 @@
   }
 
   function remove(url) {
+    var normalized = normalizeHistoryUrl(url);
+    if (!normalized) return;
     var store = readStore();
-    if (!store.scans[url]) return;
-    delete store.scans[url];
-    if (store.last === url) store.last = null;
+    if (!store.scans[normalized]) return;
+    delete store.scans[normalized];
+    if (store.last === normalized) store.last = null;
     writeStore(store);
     notifyChanged();
   }
@@ -156,6 +184,7 @@
 
   window.ppHistory = {
     list: list,
+    get: get,
     saveScan: saveScan,
     updateSavedScan: updateSavedScan,
     open: open,
