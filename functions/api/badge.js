@@ -1,44 +1,7 @@
 /* Score badge: returns a small SVG badge a site owner can embed.
    The score is computed on the server from a real fetch of the given URL,
    so it cannot be faked via query parameters. */
-function isPrivateHost(hostname) {
-  const h = (hostname || "").toLowerCase();
-  if (h === "localhost" || h === "0.0.0.0" || h === "::1" || h === "[::1]") return true;
-  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const a = +ipv4[1], b = +ipv4[2], c = +ipv4[3], d = +ipv4[4];
-    if ([a, b, c, d].some((n) => n > 255)) return true;
-    if (a === 10) return true;
-    if (a === 127) return true;
-    if (a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    if (a >= 224) return true;
-    return false;
-  }
-  if (h.includes(":")) {
-    if (h === "::1") return true;
-    if (/^f[cd]/i.test(h.replace(/^\[/, ""))) return true;
-    if (/^fe[89ab]/i.test(h.replace(/^\[/, ""))) return true;
-    return false;
-  }
-  return false;
-}
-function validateUrl(raw) {
-  if (!raw) return null;
-  let v = String(raw).trim();
-  if (!/^https?:\/\//i.test(v)) v = "https://" + v;
-  let u;
-  try { u = new URL(v); } catch (e) { return null; }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-  if (u.username || u.password) return null;
-  if (u.port && u.port !== "80" && u.port !== "443") return null;
-  if (!u.hostname) return null;
-  if (isPrivateHost(u.hostname)) return null;
-  return u;
-}
+import { validateUrl, isPublicHost } from "./_check-lib.js";
 function gradeFor(score) {
   if (score >= 95) return "A+";
   if (score >= 90) return "A";
@@ -58,7 +21,7 @@ function escAttr(s) { return String(s).replace(/[&<>\"]/g, (c) => ({ "&": "&amp;
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const target = validateUrl(url.searchParams.get("url"));
-  if (!target) {
+  if (!target || !(await isPublicHost(target.hostname))) {
     return new Response("Invalid or blocked URL.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
 

@@ -1,5 +1,6 @@
-// Shared HTML and check helpers for /api/check.
+// Shared HTML and check helpers for the check, badge and fetchable endpoints.
 const MAX_SUBREQUESTS = 50;
+const DNS_TIMEOUT_MS = 1500;
 
 function getHeader(headers, name) {
   if (!headers) return null;
@@ -389,4 +390,90 @@ async function parseSitemaps(startUrls, f) {
   return { count: arr.length, sample: arr.slice(0, 20), sitemapsChecked: visited.size };
 }
 
-export { getHeader, MAX_SUBREQUESTS, matchTag, parseAttrs, findTags, extractTitle, extractMeta, extractCanonical, extractLang, extractViewport, countTag, headingOrderIssues, countImages, mixedContent, extractLinks, extractFavicon, extractMetaOG, extractStructuredData, extractTechSignals, cookieSafety, hstsQuality, langValidity, canonicalConsistency, duplicateDetails, parseRobotsText, botStatus, stripTags, wordCount, parseSitemaps };
+// ---------- URL and SSRF guards ----------
+function isPrivateHost(hostname) {
+  let h = String(hostname || "").toLowerCase().trim();
+  if (h.startsWith("[") && h.endsWith("]")) h = h.slice(1, -1);
+  if (h === "localhost" || h === "0.0.0.0" || h === "::" || h === "::1") return true;
+  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const a = +ipv4[1], b = +ipv4[2], c = +ipv4[3], d = +ipv4[4];
+    if ([a, b, c, d].some((n) => n > 255)) return true;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  const mapped = h.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (mapped) return isPrivateHost(mapped[1]);
+  if (h.includes(":")) {
+    if (h === "::1") return true;
+    if (/^f[cd]/i.test(h)) return true;
+    if (/^fe[89ab]/i.test(h)) return true;
+    return false;
+  }
+  return false;
+}
+
+function validateUrl(raw) {
+  if (!raw) return null;
+  let v = String(raw).trim();
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(v) && !/^https?:\/\//i.test(v)) return null;
+  if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+  let u;
+  try { u = new URL(v); } catch (e) { return null; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  if (u.username || u.password) return null;
+  if (u.port && u.port !== "80" && u.port !== "443") return null;
+  if (!u.hostname) return null;
+  if (isPrivateHost(u.hostname)) return null;
+  return u;
+}
+
+async function dnsLookup(hostname, type) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DNS_TIMEOUT_MS);
+  try {
+    const res = await fetch("https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(hostname) + "&type=" + type, {
+      headers: { accept: "application/dns-json" },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !Array.isArray(data.Answer)) return { addresses: [] };
+    const want = type === "A" ? 1 : 28;
+    const addresses = data.Answer.filter((a) => a && a.type === want && typeof a.data === "string").map((a) => a.data);
+    return { addresses };
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Check that a hostname is public, including its DNS answers (DNS rebinding guard).
+// Uses DNS-over-HTTPS for A and AAAA records with a short timeout.
+// Fail safe: if the lookup itself fails or times out, allow the fetch as before so
+// normal sites keep working. Only a returned address in a private or loopback range blocks it.
+async function isPublicHost(hostname, cache) {
+  const h = String(hostname || "").toLowerCase().trim().replace(/^\[|\]$/g, "");
+  if (!h) return false;
+  if (isPrivateHost(h)) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(":")) return true;
+  if (cache && cache.has(h)) return cache.get(h);
+  const results = await Promise.all([dnsLookup(h, "A"), dnsLookup(h, "AAAA")]);
+  let allowed = true;
+  for (const result of results) {
+    if (!result) continue;
+    if (result.addresses.some((addr) => isPrivateHost(addr))) { allowed = false; break; }
+  }
+  if (cache) cache.set(h, allowed);
+  return allowed;
+}
+
+export { getHeader, MAX_SUBREQUESTS, isPrivateHost, validateUrl, isPublicHost, matchTag, parseAttrs, findTags, extractTitle, extractMeta, extractCanonical, extractLang, extractViewport, countTag, headingOrderIssues, countImages, mixedContent, extractLinks, extractFavicon, extractMetaOG, extractStructuredData, extractTechSignals, cookieSafety, hstsQuality, langValidity, canonicalConsistency, duplicateDetails, parseRobotsText, botStatus, stripTags, wordCount, parseSitemaps };

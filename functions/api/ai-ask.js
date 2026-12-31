@@ -65,6 +65,17 @@ function json(obj, status) {
   });
 }
 
+function isAllowedOrigin(value) {
+  if (!value) return false;
+  let u;
+  try { u = new URL(value); } catch (e) { return false; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  const host = u.hostname.toLowerCase();
+  if (host === "cometflow-sitesage.pages.dev" || host.endsWith(".cometflow-sitesage.pages.dev")) return true;
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") return true;
+  return false;
+}
+
 function reasonForStatus(status, apiMessage) {
   const msg = apiMessage ? String(apiMessage).replace(/\s+/g, " ").trim().slice(0, 160) : "";
   if (status === 401 || status === 403) return "The key was rejected by the provider.";
@@ -80,6 +91,11 @@ export async function onRequest(context) {
     return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });
   }
   if (request.method !== "POST") return json({ ok: false, reason: "Method not allowed." }, 405);
+
+  const requestSource = request.headers.get("origin") || request.headers.get("referer") || "";
+  if (!isAllowedOrigin(requestSource)) {
+    return json({ ok: false, reason: "This request can only be sent from the SiteSage website." }, 403);
+  }
 
   const cl = request.headers.get("content-length");
   if (cl && parseInt(cl, 10) > 65536) return json({ ok: false, reason: "Request too large." }, 413);
