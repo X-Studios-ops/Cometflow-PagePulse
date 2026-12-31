@@ -1,1 +1,1 @@
-// placeholder test
+function x() { return 1; }
