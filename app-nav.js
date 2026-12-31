@@ -135,6 +135,46 @@
     return true;
   }
 
+  function renderHistoryMenu() {
+    var container = document.getElementById("pp-history-list");
+    if (!container || !window.ppHistory) return;
+    container.innerHTML = "";
+    var entries = window.ppHistory.list();
+    if (!entries.length) {
+      container.appendChild(el("p", "pp-history-empty", "No saved scans yet."));
+      return;
+    }
+    entries.forEach(function (entry) {
+      var row = el("div", "pp-history-item");
+      var openBtn = el("button", "pp-history-open", entry.url);
+      openBtn.type = "button";
+      openBtn.title = entry.url;
+      openBtn.setAttribute("aria-label", "Open saved report for " + entry.url);
+      openBtn.addEventListener("click", function () {
+        window.ppHistory.open(entry.url);
+        closeDrawer();
+      });
+      var removeBtn = el("button", "pp-history-remove", "×");
+      removeBtn.type = "button";
+      removeBtn.setAttribute("aria-label", "Remove " + entry.url + " from history");
+      removeBtn.addEventListener("click", function () {
+        window.ppHistory.remove(entry.url);
+        renderHistoryMenu();
+      });
+      row.appendChild(openBtn);
+      row.appendChild(removeBtn);
+      container.appendChild(row);
+    });
+    var clearBtn = el("button", "pp-history-clear", "Clear all");
+    clearBtn.type = "button";
+    clearBtn.addEventListener("click", function () {
+      if (!window.confirm("Clear all saved scans from this device?")) return;
+      window.ppHistory.clear();
+      renderHistoryMenu();
+    });
+    container.appendChild(clearBtn);
+  }
+
   function build() {
     nav = el("nav", "pp-nav");
     nav.setAttribute("aria-label", "Features");
@@ -189,6 +229,15 @@
       });
       nav.appendChild(wrap);
     });
+
+    var historyGroup = el("div", "pp-nav-group");
+    historyGroup.appendChild(el("p", "pp-nav-label", "History"));
+    var historyList = el("div");
+    historyList.id = "pp-history-list";
+    historyGroup.appendChild(historyList);
+    nav.appendChild(historyGroup);
+    renderHistoryMenu();
+    document.addEventListener("pp-history-changed", renderHistoryMenu);
 
     var foot = el("div", "pp-nav-foot");
     var pdf = el("button", "btn-secondary", "Save PDF");
