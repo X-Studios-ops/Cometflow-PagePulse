@@ -45,6 +45,14 @@ const PROVIDERS = {
     }),
     read: (data) => (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || (data && data.completion_message && data.completion_message.content && data.completion_message.content.text),
   },
+  openrouter: {
+    build: (key, prompt, model) => ({
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: { model, max_tokens: 500, messages: [{ role: "user", content: prompt }] },
+    }),
+    read: (data) => data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content,
+  },
 };
 
 // The page uses "moonshot" for Kimi. Accept "kimi" too, and the same for other aliases.
