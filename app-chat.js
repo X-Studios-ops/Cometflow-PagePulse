@@ -7,7 +7,8 @@
     { id: "anthropic", label: "Anthropic" },
     { id: "gemini", label: "Google Gemini" },
     { id: "moonshot", label: "Moonshot (Kimi)" },
-    { id: "meta", label: "Meta" }
+    { id: "meta", label: "Meta" },
+    { id: "openrouter", label: "OpenRouter" }
   ];
   const PROVIDER_LABEL = {};
   PROVIDERS.forEach(function (p) { PROVIDER_LABEL[p.id] = p.label; });
@@ -301,7 +302,10 @@
     var savedProvider = storageGet(LAST_PROVIDER_KEY);
     if (savedProvider && PROVIDER_LABEL[savedProvider]) state.provider = savedProvider;
     if (els.provider) els.provider.value = state.provider;
-    if (els.model) els.model.value = getModel(state.provider);
+    if (els.model) {
+      els.model.value = getModel(state.provider);
+      els.model.placeholder = state.provider === "openrouter" ? "e.g. openai/gpt-4o-mini" : "Enter model name";
+    }
     if (els.key) els.key.value = "";
     if (els.key) els.key.placeholder = getKey(state.provider) ? "Saved key: " + maskKey(getKey(state.provider)) + " (paste a new key to replace)" : "Paste your API key";
     renderKeyState();
