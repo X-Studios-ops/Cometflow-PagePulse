@@ -448,6 +448,10 @@ async function fetchFetchable(url) {
     const res = await fetch("/api/fetchable?url=" + encodeURIComponent(url));
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Fetchable check failed");
+    if (!data.sampled) {
+      fetchableEl.innerHTML = `<p class="panel-sub">No sitemap pages found to sample. Page count is not available for this site yet.</p>`;
+      return;
+    }
     const brokenCount = (lastResult && lastResult.siteData && lastResult.siteData.brokenLinks) ? lastResult.siteData.brokenLinks.length : 0;
     fetchableEl.innerHTML = `
       <div class="pages-count-row">
