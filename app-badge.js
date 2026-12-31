@@ -75,7 +75,7 @@
         '<div class="badge-card">' +
           '<div class="badge-card-inner">' +
             '<h3>Show your score badge on your site</h3>' +
-            '<p class="badge-sub">A live badge made from this check\'s overall score. Paste the code on your website so visitors see how it scored.</p>' +
+            '<p class="badge-sub">A live badge made by checking this page again. The badge score can differ from the report score above because it uses fewer checks. Paste the code on your website so visitors see how it scored.</p>' +
             '<div id="badgePreview" class="badge-preview"></div>' +
             '<textarea id="badgeCode" class="badge-code" readonly aria-label="Badge embed code"></textarea>' +
             '<div class="badge-actions">' +
@@ -125,12 +125,12 @@
     var pageUrl = SITE_URL;
     try { pageUrl = (typeof lastResult !== "undefined" && lastResult && lastResult.url) ? lastResult.url : SITE_URL; } catch (e) {}
     var badgeSrc = SITE_URL + "/api/badge?url=" + encodeURIComponent(pageUrl);
-    var alt = "Cometflow SiteSage score: " + score + "/100 (" + grade + ") checked on " + pageUrl;
+    var alt = "Cometflow SiteSage score badge for " + pageUrl;
     preview.innerHTML = '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" />' +
-      '<span class="badge-note">Score ' + esc(score) + ' / 100 · Grade ' + esc(grade) + '</span>';
+      '<span class="badge-note">Badge image from a fresh check of this page. It can differ from the report score above.</span>';
     var html = '<a href="' + esc(SITE_URL) + '" target="_blank" rel="noopener">' +
       '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" /></a>';
-    var md = '[![Cometflow SiteSage score: ' + score + '/100 (' + grade + ')](' + badgeSrc + ')](' + SITE_URL + ')';
+    var md = '[![Cometflow SiteSage score badge](' + badgeSrc + ')](' + SITE_URL + ')';
     code.value = html;
     code.setAttribute("data-md", md);
   }

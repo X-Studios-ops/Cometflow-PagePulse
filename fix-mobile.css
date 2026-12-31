@@ -1,4 +1,14 @@
 /* Narrow-screen overflow fixes. Loaded after style.css. */
+.how-to-fix-card,
+.how-to-fix-card p,
+.how-to-fix-card li,
+.fix-item summary,
+.fix-desc,
+.fix-plain {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .quick-wins-inner {
   max-width: 100%;
   box-sizing: border-box;
