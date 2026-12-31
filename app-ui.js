@@ -191,7 +191,7 @@ form.addEventListener("submit", async (e) => {
     }
   } else {
     const msg = psiBusy
-      ? "Google PageSpeed is busy right now. Wait about a minute and check again."
+      ? "Some checks were incomplete. Looks like Google is busy right now. Please try again in a minute. Meanwhile, connect your integrations and chat with our AI to make your site even better."
       : (psiErr ? (psiErr.message || "PageSpeed check failed.") : "PageSpeed results unavailable.");
     fixListEl.innerHTML = `<p class="panel-sub">${esc(msg)}</p>`;
     metricsEl.innerHTML = "";
@@ -200,7 +200,7 @@ form.addEventListener("submit", async (e) => {
     if (psiBusy) {
       document.querySelectorAll(".score-card").forEach((card) => {
         const status = card.querySelector(".card-status");
-        if (status) status.textContent = "Not checked: Google was busy";
+        if (status) status.textContent = "Incomplete: Google was busy";
       });
     }
   }
