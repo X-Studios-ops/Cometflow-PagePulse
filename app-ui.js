@@ -123,6 +123,90 @@ function renderPsi(data, url, siteData) {
   if (typeof renderHowToFix === "function") renderHowToFix();
 }
 
+// Draw a full report from a result object. Used for live checks and saved scans.
+function renderReportUI(result) {
+  if (!result) return;
+  const url = result.url || "";
+  const siteData = result.siteData || null;
+  const psiData = result.psiData || null;
+  const psiBusy = !!result.psiBusy;
+  const score = result.score || computeScore(psiData, siteData);
+  lastResult = result;
+
+  if (siteData) renderSiteChecks(siteData);
+  else siteChecksEl.innerHTML = `<p class="panel-sub">Site check failed: ${esc(result.siteErrorMessage || "unknown error")}</p>`;
+
+  if (psiData) {
+    try { renderPsi(psiData, url, siteData); }
+    catch (err) {
+      renderScoreResult(score, url);
+      fixListEl.innerHTML = `<p class="panel-sub">Could not render PageSpeed audits: ${esc(err.message || "unknown error")}</p>`;
+    }
+  } else {
+    const msg = psiBusy
+      ? "Some checks were incomplete. Looks like Google is busy right now. Please try again in a minute. Meanwhile, connect your integrations and chat with our AI to make your site even better."
+      : (result.psiErrorMessage || "PageSpeed results unavailable.");
+    fixListEl.innerHTML = `<p class="panel-sub">${esc(msg)}</p>`;
+    metricsEl.innerHTML = "";
+    renderScoreResult(score, url);
+    if (typeof renderHowToFix === "function") renderHowToFix();
+    if (psiBusy) {
+      document.querySelectorAll(".score-card").forEach((card) => {
+        const status = card.querySelector(".card-status");
+        if (status) status.textContent = "Incomplete: Google was busy";
+      });
+    }
+  }
+
+  results.querySelectorAll(".error-box.pp-note").forEach((n) => n.remove());
+  const errLines = result.errorLines || [];
+  if (errLines.length === 2) {
+    showError(errLines.join(" | "));
+  } else if (errLines.length === 1) {
+    hideError();
+    const note = document.createElement("div");
+    note.className = "error-box pp-note";
+    note.style.background = "var(--accent-soft)";
+    note.style.color = "var(--text)";
+    note.style.borderColor = "var(--accent)";
+    note.textContent = errLines[0];
+    results.prepend(note);
+  } else {
+    hideError();
+  }
+
+  renderMentions(result.mentions || null, null);
+  if (siteData) {
+    renderPreviews(siteData, url);
+    renderAiReadiness(siteData.aiReadiness);
+    renderPagesCount(siteData.sitemap);
+  }
+  if (typeof renderHowToFix === "function") renderHowToFix();
+  if (siteData) {
+    if (result.fetchable !== undefined) renderFetchableResult(result.fetchable);
+    else if (result.fromSaved) renderFetchableResult({ none: true });
+    else fetchFetchable(url);
+  } else if (result.fromSaved) {
+    renderFetchableResult({ none: true });
+  }
+  if (typeof saveCheckContext === "function") saveCheckContext(result);
+  renderDevicePreviews(result);
+  results.classList.remove("hidden");
+  if (miniScore) miniScore.textContent = score.overall != null ? String(score.overall) : "—";
+  if (miniGrade) {
+    if (score.overall != null) {
+      const g = gradeInfo(score.overall);
+      miniGrade.textContent = g.grade;
+      miniGrade.className = "mini-grade " + scoreClass(score.overall);
+    } else {
+      miniGrade.textContent = "";
+    }
+  }
+  if (miniUrl) miniUrl.textContent = url;
+  updateMiniHeader();
+  document.dispatchEvent(new CustomEvent("pp-report-rendered", { detail: { url: url } }));
+}
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   hideError();
@@ -175,52 +259,15 @@ form.addEventListener("submit", async (e) => {
   clearInterval(ticker);
   setProgress(100, "Done");
 
-  if (siteData) renderSiteChecks(siteData);
-  else siteChecksEl.innerHTML = `<p class="panel-sub">Site check failed: ${esc(siteErr ? siteErr.message : "unknown error")}</p>`;
-
   const psiData = strategy === "desktop" ? psiDesktop : psiMobile;
   const psiErr = strategy === "desktop" ? psiDesktopErr : psiMobileErr;
   const psiBusy = !!(psiErr && /busy/i.test(psiErr.message || ""));
-
   const score = computeScore(psiData || null, siteData || null);
-  if (psiData) {
-    try { renderPsi(psiData, url, siteData || null); }
-    catch (err) {
-      renderScoreResult(score, url);
-      fixListEl.innerHTML = `<p class="panel-sub">Could not render PageSpeed audits: ${esc(err.message || "unknown error")}</p>`;
-    }
-  } else {
-    const msg = psiBusy
-      ? "Some checks were incomplete. Looks like Google is busy right now. Please try again in a minute. Meanwhile, connect your integrations and chat with our AI to make your site even better."
-      : (psiErr ? (psiErr.message || "PageSpeed check failed.") : "PageSpeed results unavailable.");
-    fixListEl.innerHTML = `<p class="panel-sub">${esc(msg)}</p>`;
-    metricsEl.innerHTML = "";
-    renderScoreResult(score, url);
-    if (typeof renderHowToFix === "function") renderHowToFix();
-    if (psiBusy) {
-      document.querySelectorAll(".score-card").forEach((card) => {
-        const status = card.querySelector(".card-status");
-        if (status) status.textContent = "Incomplete: Google was busy";
-      });
-    }
-  }
 
   const errors = [];
   if (psiErr) errors.push("PageSpeed: " + (psiErr.message || "failed"));
   if (siteErr) errors.push("Site check: " + (siteErr.message || "failed"));
-  if (errors.length === 2) {
-    showError(errors.join(" | "));
-  } else if (errors.length === 1) {
-    const note = document.createElement("div");
-    note.className = "error-box";
-    note.style.background = "var(--accent-soft)";
-    note.style.color = "var(--text)";
-    note.style.borderColor = "var(--accent)";
-    note.textContent = errors[0];
-    results.prepend(note);
-  }
 
-  renderMentions(mentionsData, mentionsErr);
   const mentionsResult = mentionsData || {
     status: "unavailable",
     checked: false,
@@ -230,29 +277,23 @@ form.addEventListener("submit", async (e) => {
     sites: [],
     reason: mentionsErr ? (mentionsErr.message || "Mentions check failed.") : "Bing search did not return data.",
   };
-  lastResult = { psiData: psiData, psiMobile: psiMobile, psiDesktop: psiDesktop, siteData: siteData, url: url, strategy: strategy, score: score, mentions: mentionsResult, psiBusy: psiBusy };
-  if (siteData) {
-    renderPreviews(siteData, url);
-    renderAiReadiness(siteData.aiReadiness);
-    renderPagesCount(siteData.sitemap);
-    fetchFetchable(url);
-  }
-  if (typeof renderHowToFix === "function") renderHowToFix();
-  if (typeof saveCheckContext === "function") saveCheckContext(lastResult);
-  renderDevicePreviews(lastResult);
-  results.classList.remove("hidden");
-  if (miniScore) miniScore.textContent = score.overall != null ? String(score.overall) : "—";
-  if (miniGrade) {
-    if (score.overall != null) {
-      const g = gradeInfo(score.overall);
-      miniGrade.textContent = g.grade;
-      miniGrade.className = "mini-grade " + scoreClass(score.overall);
-    } else {
-      miniGrade.textContent = "";
-    }
-  }
-  if (miniUrl) miniUrl.textContent = url;
-  updateMiniHeader();
+  lastResult = {
+    psiData: psiData,
+    psiMobile: psiMobile,
+    psiDesktop: psiDesktop,
+    siteData: siteData,
+    url: url,
+    strategy: strategy,
+    score: score,
+    mentions: mentionsResult,
+    psiBusy: psiBusy,
+    siteErrorMessage: siteErr ? (siteErr.message || "unknown error") : "",
+    psiErrorMessage: psiErr ? (psiErr.message || "PageSpeed check failed.") : "",
+    errorLines: errors,
+    savedAt: Date.now(),
+  };
+  renderReportUI(lastResult);
+  if (typeof saveScan === "function") saveScan(lastResult);
   checkBtn.disabled = false;
   setTimeout(() => progress.classList.add("hidden"), 1200);
 });
@@ -441,28 +482,52 @@ window.addEventListener("scroll", updateMiniHeader, { passive: true });
    Fetchable pages check
    ============================================================ */
 const fetchableEl = $("#fetchableCount");
+function renderFetchableResult(payload) {
+  if (!fetchableEl) return;
+  if (!payload || payload.none) {
+    fetchableEl.innerHTML = `<p class="panel-sub">Not saved in this report.</p>`;
+    return;
+  }
+  if (payload.empty) {
+    fetchableEl.innerHTML = `<p class="panel-sub">No sitemap pages found to sample. Page count is not available for this site yet.</p>`;
+    return;
+  }
+  if (payload.error) {
+    fetchableEl.innerHTML = `<p class="panel-sub">Fetchable check not available: ${esc(payload.error)}</p>`;
+    return;
+  }
+  const data = payload.data || {};
+  const brokenCount = payload.brokenCount != null ? payload.brokenCount : ((lastResult && lastResult.siteData && lastResult.siteData.brokenLinks) ? lastResult.siteData.brokenLinks.length : 0);
+  fetchableEl.innerHTML = `
+    <div class="pages-count-row">
+      <div class="pages-count-num">${esc(String(data.fetchable))} of ${esc(String(data.sampled))}</div>
+      <div class="pages-count-sub">sampled pages fetchable by Google (of ${esc(String(data.totalSitemapUrls))} in sitemap). Broken links: ${esc(String(brokenCount))}.</div>
+    </div>
+    <p class="panel-sub" style="margin-top:6px;">This tells whether Google can fetch and index these pages. It is not the number already indexed in Google; that number needs a connected Google Search Console account.</p>
+  `;
+}
 async function fetchFetchable(url) {
   if (!fetchableEl) return;
   fetchableEl.innerHTML = `<p class="panel-sub">Checking sampled pages…</p>`;
+  let payload;
   try {
     const res = await fetch("/api/fetchable?url=" + encodeURIComponent(url));
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Fetchable check failed");
     if (!data.sampled) {
-      fetchableEl.innerHTML = `<p class="panel-sub">No sitemap pages found to sample. Page count is not available for this site yet.</p>`;
-      return;
+      payload = { empty: true };
+    } else {
+      const brokenCount = (lastResult && lastResult.siteData && lastResult.siteData.brokenLinks) ? lastResult.siteData.brokenLinks.length : 0;
+      payload = { data: data, brokenCount: brokenCount };
     }
-    const brokenCount = (lastResult && lastResult.siteData && lastResult.siteData.brokenLinks) ? lastResult.siteData.brokenLinks.length : 0;
-    fetchableEl.innerHTML = `
-      <div class="pages-count-row">
-        <div class="pages-count-num">${esc(String(data.fetchable))} of ${esc(String(data.sampled))}</div>
-        <div class="pages-count-sub">sampled pages fetchable by Google (of ${esc(String(data.totalSitemapUrls))} in sitemap). Broken links: ${esc(String(brokenCount))}.</div>
-      </div>
-      <p class="panel-sub" style="margin-top:6px;">This tells whether Google can fetch and index these pages. It is not the number already indexed in Google; that number needs a connected Google Search Console account.</p>
-    `;
   } catch (e) {
-    fetchableEl.innerHTML = `<p class="panel-sub">Fetchable check not available: ${esc(e.message || "unknown error")}</p>`;
+    payload = { error: e.message || "unknown error" };
   }
+  if (lastResult && lastResult.url === url) {
+    lastResult.fetchable = payload;
+    if (typeof updateSavedScan === "function") updateSavedScan(lastResult);
+  }
+  if (lastResult && lastResult.url === url) renderFetchableResult(payload);
 }
 
 /* ============================================================
