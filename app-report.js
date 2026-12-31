@@ -357,7 +357,7 @@ function buildHowToFixes() {
         fixes.push({
           name: r.label,
           why: _whyFor(r.id, r),
-          steps: _stepsFor(r.id, null),
+          steps: _stepsFor(r.id, r.plain),
           value: r.value || "Not measured",
           source: "site",
         });
@@ -372,8 +372,11 @@ function renderHowToFix() {
   if (!el) return;
   const fixes = buildHowToFixes();
   if (lastResult) lastResult.fixes = fixes;
+  const partialNote = (lastResult && lastResult.psiBusy)
+    ? '<p class="panel-sub">Some fixes are hidden because a few checks could not run.</p>'
+    : '';
   if (!fixes.length) {
-    el.innerHTML = '<div class="how-to-fix-card"><p class="panel-sub">Nothing to fix. All checks passed.</p></div>';
+    el.innerHTML = '<div class="how-to-fix-card">' + partialNote + '<p class="panel-sub">Nothing to fix. All checks passed.</p></div>';
     return;
   }
   const items = fixes.map(function (f) {
@@ -385,6 +388,7 @@ function renderHowToFix() {
   }).join("");
   el.innerHTML = '<div class="how-to-fix-card">' +
     '<div class="section-head"><h3>How to fix</h3><p class="section-sub">Failed or weak checks only. Values are from this run.</p></div>' +
+    partialNote +
     '<div class="how-to-fix-list">' + items + '</div>' +
     '<div class="how-to-fix-actions"><button type="button" class="btn-secondary btn-sm" id="copyFixesBtn">Copy fixes</button></div>' +
     '</div>';
