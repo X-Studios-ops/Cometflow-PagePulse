@@ -370,3 +370,15 @@
 
 .pp-nav a:hover .pp-ico,
 .pp-nav a.active .pp-ico { color: var(--accent); }
+
+
+/* Saved scan history */
+.pp-history-item { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 8px; }
+.pp-history-open { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border: 0; background: transparent; color: var(--text); padding: 9px 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.pp-history-open:hover { color: var(--accent); }
+.pp-history-remove { flex: 0 0 30px; width: 30px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; }
+.pp-history-remove:hover { background: rgba(127, 127, 127, 0.12); color: var(--text); }
+.pp-history-empty { padding: 8px; margin: 0; font-size: 12px; color: var(--muted); }
+.pp-history-clear { width: 100%; margin-top: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+.pp-history-clear:hover { background: rgba(127, 127, 127, 0.12); color: var(--text); }
+.pp-saved-note { display: inline-block; margin: 0 0 14px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 12px; }
