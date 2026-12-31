@@ -50,12 +50,7 @@
     return "F";
   }
 
-  function getScore() {
-    if (typeof lastResult === "undefined" || !lastResult) return null;
-    if (typeof computeScore !== "function") return null;
-    var score = computeScore(lastResult.psiData || null, lastResult.siteData || null);
-    return score.overall;
-  }
+  var badgeToken = 0;
 
   function buildCard() {
     var actionsRow = document.getElementById("downloadJsonBtn");
@@ -75,7 +70,7 @@
         '<div class="badge-card">' +
           '<div class="badge-card-inner">' +
             '<h3>Show your score badge on your site</h3>' +
-            '<p class="badge-sub">A live badge made by checking this page again. The badge score can differ from the report score above because it uses fewer checks. Paste the code on your website so visitors see how it scored.</p>' +
+            '<p class="badge-sub">A live badge made by checking this page. Paste the code on your website so visitors see how it scored.</p>' +
             '<div id="badgePreview" class="badge-preview"></div>' +
             '<textarea id="badgeCode" class="badge-code" readonly aria-label="Badge embed code"></textarea>' +
             '<div class="badge-actions">' +
@@ -114,25 +109,45 @@
     if (!section) return;
     var preview = document.getElementById("badgePreview");
     var code = document.getElementById("badgeCode");
-    var score = getScore();
-    if (score === null) {
+    var pageUrl = SITE_URL;
+    var hasReport = false;
+    try {
+      hasReport = !!(typeof lastResult !== "undefined" && lastResult && lastResult.url);
+      if (hasReport) pageUrl = lastResult.url;
+    } catch (e) { hasReport = false; }
+    if (!hasReport) {
       preview.innerHTML = '<span class="badge-empty">The badge needs at least one measured score. Run a check first.</span>';
       code.value = "";
       code.setAttribute("data-md", "");
       return;
     }
-    var grade = gradeFor(score);
-    var pageUrl = SITE_URL;
-    try { pageUrl = (typeof lastResult !== "undefined" && lastResult && lastResult.url) ? lastResult.url : SITE_URL; } catch (e) {}
+    var token = ++badgeToken;
     var badgeSrc = SITE_URL + "/api/badge?url=" + encodeURIComponent(pageUrl);
     var alt = "Cometflow SiteSage score badge for " + pageUrl;
     preview.innerHTML = '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" />' +
-      '<span class="badge-note">Badge image from a fresh check of this page. It can differ from the report score above.</span>';
+      '<span class="badge-note" id="badgeScoreCaption">Live badge with this page\'s score.</span>';
     var html = '<a href="' + esc(SITE_URL) + '" target="_blank" rel="noopener">' +
       '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" /></a>';
     var md = '[![Cometflow SiteSage score badge](' + badgeSrc + ')](' + SITE_URL + ')';
     code.value = html;
     code.setAttribute("data-md", md);
+    fetch(badgeSrc + "&format=json").then(function (res) {
+      if (!res.ok) throw new Error("badge");
+      return res.json();
+    }).then(function (data) {
+      if (token !== badgeToken) return;
+      var n = Number(data && data.score);
+      if (!isFinite(n)) return;
+      var g = (data && data.grade) || gradeFor(n);
+      var cap = document.getElementById("badgeScoreCaption");
+      if (cap) cap.textContent = "Live badge with this page's score: " + n + " / 100 · Grade " + g;
+      var img = preview.querySelector("img");
+      if (img) img.alt = "Cometflow SiteSage score badge: " + n + " / 100, Grade " + g + ", for " + pageUrl;
+    }).catch(function () {
+      if (token !== badgeToken) return;
+      var cap = document.getElementById("badgeScoreCaption");
+      if (cap) cap.textContent = "Live badge with this page's score.";
+    });
   }
 
   function init() {

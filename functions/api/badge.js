@@ -2,6 +2,8 @@
    The score is computed on the server from a real fetch of the given URL,
    so it cannot be faked via query parameters. */
 import { validateUrl, isPublicHost } from "./_check-lib.js";
+import { runSiteCheck } from "./check.js";
+import { scoreSiteData } from "./_site-score.js";
 function gradeFor(score) {
   if (score >= 95) return "A+";
   if (score >= 90) return "A";
@@ -27,31 +29,11 @@ export async function onRequest(context) {
 
   let score = 50;
   try {
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 12000);
-    let res;
-    try {
-      res = await fetch(target.toString(), { method: "GET", signal: controller.signal, redirect: "manual" });
-    } finally {
-      clearTimeout(t);
-    }
-    if (res && res.status >= 200 && res.status < 400) {
-      let html = "";
-      try { html = (await res.text()).slice(0, 300000); } catch (e) { html = ""; }
-      const headers = res.headers;
-      const checks = [];
-      checks.push(finalUrlIsHttps(target, res));
-      checks.push(!!getHeader(headers, "strict-transport-security"));
-      checks.push(!!getHeader(headers, "content-security-policy"));
-      checks.push(!!getHeader(headers, "x-content-type-options"));
-      checks.push(/<title[^>]*>/i.test(html));
-      checks.push(/<meta[^>]*name\s*=\s*["']description["']/i.test(html));
-      checks.push(/<meta[^>]*name\s*=\s*["']viewport["']/i.test(html));
-      checks.push(/<link[^>]*rel\s*=\s*["'][^"']*icon/i.test(html));
-      checks.push(/<h1\b/i.test(html));
-      const passed = checks.filter(Boolean).length;
-      score = Math.round((passed / checks.length) * 100);
-    }
+    // Use the same site check as the report, then score with the same
+    // site-check rules the report uses when Lighthouse is not available.
+    const result = await runSiteCheck(target, new Map());
+    const scored = scoreSiteData(result);
+    score = scored && scored.score != null ? scored.score : 0;
   } catch (e) {
     score = 0;
   }
@@ -61,6 +43,16 @@ export async function onRequest(context) {
   const accent = score >= 90 ? "#c6ff3d" : score >= 50 ? "#ffb347" : "#ff5c5c";
   const label = "Cometflow SiteSage score";
   const value = score + "/100 " + grade;
+
+  if (url.searchParams.get("format") === "json") {
+    return new Response(JSON.stringify({ score: score, grade: grade, label: label, value: value }), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="88" viewBox="0 0 320 88" role="img" aria-label="${escAttr(label)}: ${escAttr(value)}">
   <defs>
