@@ -13,6 +13,7 @@ export async function onRequest(context) {
   const site = (url.searchParams.get("site") || "").trim();
   if (!userId) return json({ error: "Missing user_id." }, 400);
   if (!site) return json({ error: "Missing site." }, 400);
+  if (site.length > 200) return json({ error: "Invalid site." }, 400);
   if (!getApiKey(env)) return noKeyResponse();
 
   const end = new Date(); end.setDate(end.getDate() - 3);
