@@ -13,6 +13,7 @@ export async function onRequest(context) {
   const property = (url.searchParams.get("property") || "").trim();
   if (!userId) return json({ error: "Missing user_id." }, 400);
   if (!property) return json({ error: "Missing property." }, 400);
+  if (!/^properties\/\d+$/.test(property)) return json({ error: "Invalid property." }, 400);
   if (!getApiKey(env)) return noKeyResponse();
 
   const end = new Date();
