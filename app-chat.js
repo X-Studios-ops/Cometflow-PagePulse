@@ -27,6 +27,30 @@
     "How do I improve my site's SEO?"
   ];
 
+  function mascotMarkup(extraClass) {
+    var cls = "mascot-wrap" + (extraClass ? " " + extraClass : "");
+    return '<span class="' + cls + '" aria-hidden="true">' +
+      '<svg class="mascot" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+      '<ellipse class="mascot-shadow" cx="24" cy="44" rx="11" ry="2.2"></ellipse>' +
+      '<g class="mascot-bob">' +
+      '<path class="mascot-body" d="M24 4.5c11.4 0 19.5 7.7 19.5 19.1 0 11.9-7.6 19.9-19.5 19.9S4.5 35.5 4.5 23.6C4.5 12.2 12.6 4.5 24 4.5Z"></path>' +
+      '<ellipse class="mascot-shine" cx="16" cy="13" rx="5.2" ry="3.4"></ellipse>' +
+      '<g class="mascot-eyes">' +
+      '<ellipse class="mascot-eye" cx="17.5" cy="22.5" rx="4.2" ry="4.8"></ellipse>' +
+      '<ellipse class="mascot-eye" cx="30.5" cy="22.5" rx="4.2" ry="4.8"></ellipse>' +
+      '<circle class="mascot-pupil" cx="18.6" cy="23.2" r="2.1"></circle>' +
+      '<circle class="mascot-pupil" cx="31.6" cy="23.2" r="2.1"></circle>' +
+      '<circle class="mascot-glint" cx="19.4" cy="22.2" r="0.75"></circle>' +
+      '<circle class="mascot-glint" cx="32.4" cy="22.2" r="0.75"></circle>' +
+      '</g>' +
+      '<ellipse class="mascot-cheek" cx="12.5" cy="29" rx="2.6" ry="1.7"></ellipse>' +
+      '<ellipse class="mascot-cheek" cx="35.5" cy="29" rx="2.6" ry="1.7"></ellipse>' +
+      '<path class="mascot-mouth" d="M20.5 29.5c1.3 1.7 5.7 1.7 7 0"></path>' +
+      '</g>' +
+      '</svg>' +
+      '</span>';
+  }
+
   const els = {
     menuBtn: document.getElementById("chatMenuBtn"),
     drawer: document.getElementById("chatDrawer"),
@@ -498,7 +522,7 @@
     wrap.className = "chat-empty";
     var mark = document.createElement("div");
     mark.className = "chat-empty-mark";
-    mark.textContent = "✦";
+    mark.innerHTML = mascotMarkup("mascot-wrap--hero");
     var h2 = document.createElement("h2");
     h2.textContent = "Ask SiteSage ";
     var span = document.createElement("span");
@@ -562,7 +586,7 @@
     row.className = "msg-row msg-row--ai";
     var avatar = document.createElement("span");
     avatar.className = "msg-avatar";
-    avatar.textContent = "✦";
+    avatar.innerHTML = mascotMarkup();
     var content = document.createElement("div");
     content.className = "msg-content";
     var bubble = document.createElement("div");
@@ -608,7 +632,7 @@
     row.id = "chatTypingRow";
     var avatar = document.createElement("span");
     avatar.className = "msg-avatar";
-    avatar.textContent = "✦";
+    avatar.innerHTML = mascotMarkup("mascot-wrap--thinking");
     var typing = document.createElement("div");
     typing.className = "msg-typing";
     typing.setAttribute("aria-label", "SiteSage AI is writing");
@@ -668,10 +692,7 @@
     var key = getKey(provider);
 
     if (!key || !model) {
-      var missing = [];
-      if (!key) missing.push("API key");
-      if (!model) missing.push("model name");
-      var msg = "Add your " + missing.join(" and ") + " for " + (PROVIDER_LABEL[provider] || provider) + " in the menu, then press Retry.";
+      var msg = "Add your model name to ask this AI about your site.";
       s.messages.push({ role: "assistant", content: msg, error: true });
       s.updated = Date.now();
       saveSessions();
