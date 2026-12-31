@@ -357,7 +357,7 @@ function buildHowToFixes() {
         fixes.push({
           name: r.label,
           why: _whyFor(r.id, r),
-          steps: _stepsFor(r.id, r.plain),
+          steps: _stepsFor(r.id, null),
           value: r.value || "Not measured",
           source: "site",
         });
