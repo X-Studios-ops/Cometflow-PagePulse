@@ -2,6 +2,7 @@
 // Proxies Google PageSpeed Insights v5, injecting PSI_API_KEY from env.
 
 import { psiCacheKey, readPsiCache, writePsiCache, hasRealLighthouse } from "./_psi-cache.js";
+import { runPsiFallback } from "./_psi-fallback.js";
 
 const TIMEOUT_MS = 30000;
 const RATE_LIMIT_WINDOW_MS = 60000;
@@ -101,12 +102,16 @@ export async function onRequest(context) {
   if (strategy !== "mobile" && strategy !== "desktop") return json({ error: "Invalid strategy." }, 400);
 
   const key = env && env.PSI_API_KEY;
-  if (!key) return json({ error: "PSI_API_KEY is not configured on the server." }, 500);
+  if (!key) {
+    const fallback = await runPsiFallback(env, target, strategy);
+    if (fallback) return json(fallback, 200);
+    return json({ error: "PSI_API_KEY is not configured on the server." }, 500);
+  }
 
   // Serve a recent successful PSI payload from cache when available.
   const cacheKey = psiCacheKey(request.url, target, strategy);
   const cached = await readPsiCache(cacheKey);
-  if (cached) return json(Object.assign({}, cached, { cached: true }), 200);
+  if (cached) return json(Object.assign({}, cached, { cached: true, source: "psi" }), 200);
 
   const endpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
   const params = new URLSearchParams();
@@ -147,7 +152,7 @@ export async function onRequest(context) {
       try {
         const data = await res.json();
         if (hasRealLighthouse(data)) await writePsiCache(cacheKey, data);
-        return json(data, 200);
+        return json(Object.assign({}, data, { source: "psi" }), 200);
       } catch (e) {
         lastStatus = res.status || 502;
         lastDetail = "PageSpeed returned invalid data.";
@@ -167,6 +172,10 @@ export async function onRequest(context) {
     if (wait <= 0) break;
     await new Promise((resolve) => setTimeout(resolve, wait));
   }
+
+  // PageSpeed is busy, rate limited or failed: try WebPageTest, then CrUX.
+  const fallback = await runPsiFallback(env, target, strategy);
+  if (fallback) return json(fallback, 200);
 
   const busy = lastStatus === 429 || lastStatus === 500 || BUSY_RE.test(lastDetail);
   const reason = busy
