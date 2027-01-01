@@ -1,4 +1,4 @@
-// Shared helpers for user-key integrations: Bing Webmaster Tools and Cloudflare.
+// Shared helpers for user-key integrations: Bing, Cloudflare, Vercel, Netlify and WordPress.
 // The user's own key arrives in a request header, is used for one upstream call,
 // and is never stored or logged on our side. Never echo a key in a response.
 
@@ -15,7 +15,7 @@ export function preflight() {
     headers: {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Bing-Api-Key, X-CF-Token",
+      "Access-Control-Allow-Headers": "Content-Type, X-Bing-Api-Key, X-CF-Token, X-Vercel-Token, X-Netlify-Token, X-WP-User, X-WP-App-Password",
     },
   });
 }
@@ -45,7 +45,7 @@ export async function upstreamFetch(url, opts) {
     const text = await res.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
-    return { ok: res.ok, status: res.status, data };
+    return { ok: res.ok, status: res.status, data, headers: res.headers };
   } catch (e) {
     const err = new Error(e && e.name === "AbortError" ? "timeout" : "network");
     err.kind = err.message;
@@ -82,4 +82,26 @@ export function cfErrorMessage(status, data) {
   if (status >= 500) return "Cloudflare is having a problem right now. Try again later.";
   if (msg) return "Cloudflare returned an error: " + msg;
   return "Cloudflare returned an error (" + status + ").";
+}
+
+export function vercelErrorMessage(status, data) {
+  const err = data && data.error ? data.error : null;
+  const code = err && err.code;
+  const msg = (err && err.message) || "";
+  if (status === 401 || status === 403 || code === "forbidden" || code === "unauthorized" || /token|auth|forbidden|not authorized|permission/i.test(msg)) {
+    return "The Vercel API token was rejected or has no access. Check that the token is valid and active in your Vercel account settings.";
+  }
+  if (status === 429 || code === "too_many_requests") return "Vercel rate limit reached. Try again later.";
+  if (status >= 500) return "Vercel is having a problem right now. Try again later.";
+  if (msg) return "Vercel returned an error: " + msg;
+  return "Vercel returned an error (" + status + ").";
+}
+
+export function netlifyErrorMessage(status, data) {
+  const msg = (data && (data.message || data.error)) || "";
+  if (status === 401 || status === 403) return "The Netlify personal access token was rejected. Check that the token is correct and active in Netlify user settings.";
+  if (status === 429) return "Netlify rate limit reached. Try again later.";
+  if (status >= 500) return "Netlify is having a problem right now. Try again later.";
+  if (msg) return "Netlify returned an error: " + msg;
+  return "Netlify returned an error (" + status + ").";
 }
