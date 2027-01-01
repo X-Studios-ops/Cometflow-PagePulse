@@ -20,20 +20,83 @@ function getHeader(headers, name) {
 }
 function escAttr(s) { return String(s).replace(/[&<>\"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
+// Same PageSpeed Insights request the /api/psi endpoint makes.
+// Returns the PSI JSON, or null when PSI is missing, busy or fails.
+async function fetchPsi(target, strategy, key) {
+  if (!key) return null;
+  const TIMEOUT_MS = 30000;
+  const endpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
+  const params = new URLSearchParams();
+  params.set("url", target.toString());
+  params.append("category", "performance");
+  params.append("category", "seo");
+  params.append("category", "accessibility");
+  params.append("category", "best-practices");
+  params.set("strategy", strategy);
+  params.set("key", key);
+
+  const BUSY_RE = /Unable to process request|quota/i;
+  const RETRY_DELAYS = [2000, 5000];
+  const TOTAL_CAP_MS = 50000;
+  const started = Date.now();
+  let lastDetail = "";
+
+  for (let attempt = 0; attempt <= 2; attempt++) {
+    if (Date.now() - started >= TOTAL_CAP_MS) break;
+    const remaining = TOTAL_CAP_MS - (Date.now() - started);
+    const perReqTimeout = Math.min(TIMEOUT_MS, remaining);
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), perReqTimeout);
+    let res;
+    try {
+      res = await fetch(endpoint + "?" + params.toString(), { signal: controller.signal });
+    } catch (e) {
+      clearTimeout(t);
+      break;
+    }
+    clearTimeout(t);
+    if (res.ok) {
+      try {
+        return await res.json();
+      } catch (e) {
+        return null;
+      }
+    }
+    let detail = "";
+    try { const j = await res.json(); detail = j.error && j.error.message ? j.error.message : ""; } catch (e) {}
+    lastDetail = detail;
+    const retryable = res.status === 429 || res.status === 500 || BUSY_RE.test(lastDetail);
+    if (!retryable || attempt === 2) break;
+    const wait = Math.min(RETRY_DELAYS[attempt] || 5000, TOTAL_CAP_MS - (Date.now() - started));
+    if (wait <= 0) break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+  return null;
+}
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   const target = validateUrl(url.searchParams.get("url"));
   if (!target || !(await isPublicHost(target.hostname))) {
     return new Response("Invalid or blocked URL.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
+  const strategy = (url.searchParams.get("strategy") || "mobile").toLowerCase() === "desktop" ? "desktop" : "mobile";
 
   let score = 50;
+  let basis = "site-checks";
   try {
-    // Use the same site check as the report, then score with the same
-    // site-check rules the report uses when Lighthouse is not available.
-    const result = await runSiteCheck(target, new Map());
-    const scored = scoreSiteData(result);
-    score = scored && scored.score != null ? scored.score : 0;
+    // Run the report's site check and PageSpeed Insights, then score with the
+    // same logic as computeScore(psiData, siteData) in app-core.js.
+    const psiPromise = fetchPsi(target, strategy, context.env && context.env.PSI_API_KEY).catch(() => null);
+    const sitePromise = runSiteCheck(target, new Map()).catch(() => null);
+    const [siteResult, psiResult] = await Promise.all([sitePromise, psiPromise]);
+    const scored = scoreSiteData(siteResult, psiResult);
+    if (scored && scored.score != null) {
+      score = scored.score;
+      basis = scored.lighthouseAvailable ? "full" : "site-checks";
+    } else {
+      score = 0;
+    }
   } catch (e) {
     score = 0;
   }
@@ -45,7 +108,7 @@ export async function onRequest(context) {
   const value = score + "/100 " + grade;
 
   if (url.searchParams.get("format") === "json") {
-    return new Response(JSON.stringify({ score: score, grade: grade, label: label, value: value }), {
+    return new Response(JSON.stringify({ score: score, grade: grade, label: label, value: value, basis: basis }), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "public, max-age=300",

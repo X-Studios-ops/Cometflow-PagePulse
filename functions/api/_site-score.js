@@ -2,18 +2,20 @@
 // This mirrors buildSiteChecks() and computeScore(null, siteData) in app-checks.js
 // and app-core.js, so the badge score uses the same site-check logic as the report
 // when Lighthouse data is not available.
-export function scoreSiteData(data) {
-  if (!data) return { score: null, grade: null };
+export function scoreSiteData(data, psiData) {
+  if (!data && !psiData) return { score: null, grade: null, lighthouseAvailable: false };
+  if (!data) data = {};
   const cats = {
-    performance: { p: 0, t: 0 },
-    accessibility: { p: 0, t: 0 },
-    "best-practices": { p: 0, t: 0 },
-    seo: { p: 0, t: 0 },
+    performance: { p: 0, t: 0, s: 0 },
+    accessibility: { p: 0, t: 0, s: 0 },
+    "best-practices": { p: 0, t: 0, s: 0 },
+    seo: { p: 0, t: 0, s: 0 },
   };
   function add(cat, weight, ok) {
     if (ok === null || ok === undefined) return;
     const c = cats[cat];
     c.t += weight;
+    c.s += ok ? weight : -weight;
     if (ok) c.p += weight;
   }
 
@@ -163,11 +165,29 @@ export function scoreSiteData(data) {
     add("seo", 3, brokenCount === 0);
   }
 
+  // Lighthouse category scores + signed site-check weights, same as
+  // computeScore(psiData, siteData) in app-core.js. Categories without a
+  // Lighthouse score fall back to the site-check percentage.
+  const lhCats = (psiData && psiData.lighthouseResult && psiData.lighthouseResult.categories) || {};
+  const lh = {};
+  Object.keys(cats).forEach((key) => {
+    const cat = lhCats[key];
+    lh[key] = cat && typeof cat.score === "number" && isFinite(cat.score) ? Math.round(cat.score * 100) : null;
+  });
+  let lighthouseAvailable = false;
   const finals = Object.keys(cats)
-    .map((key) => (cats[key].t > 0 ? Math.round((100 * cats[key].p) / cats[key].t) : null))
+    .map((key) => {
+      const c = cats[key];
+      const base = lh[key];
+      if (base != null) {
+        lighthouseAvailable = true;
+        return Math.max(0, Math.min(100, base + c.s));
+      }
+      return c.t > 0 ? Math.round((100 * c.p) / c.t) : null;
+    })
     .filter((n) => n != null);
   const score = finals.length ? Math.round(finals.reduce((a, b) => a + b, 0) / finals.length) : null;
-  return { score: score, grade: score == null ? null : gradeFor(score) };
+  return { score: score, grade: score == null ? null : gradeFor(score), lighthouseAvailable: lighthouseAvailable };
 }
 
 export function gradeFor(score) {

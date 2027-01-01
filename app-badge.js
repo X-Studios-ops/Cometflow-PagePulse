@@ -122,7 +122,11 @@
       return;
     }
     var token = ++badgeToken;
-    var badgeSrc = SITE_URL + "/api/badge?url=" + encodeURIComponent(pageUrl);
+    var strategy = "mobile";
+    try {
+      if (typeof lastResult !== "undefined" && lastResult && lastResult.strategy === "desktop") strategy = "desktop";
+    } catch (e) {}
+    var badgeSrc = SITE_URL + "/api/badge?url=" + encodeURIComponent(pageUrl) + "&strategy=" + encodeURIComponent(strategy);
     var alt = "Cometflow SiteSage score badge for " + pageUrl;
     preview.innerHTML = '<img src="' + esc(badgeSrc) + '" width="320" height="88" alt="' + esc(alt) + '" />' +
       '<span class="badge-note" id="badgeScoreCaption">Live badge with this page\'s score.</span>';
@@ -147,6 +151,8 @@
       if (token !== badgeToken) return;
       var cap = document.getElementById("badgeScoreCaption");
       if (cap) cap.textContent = "Live badge with this page's score.";
+      var img = preview.querySelector("img");
+      if (img) img.alt = "Cometflow SiteSage score badge: " + n + " / 100, Grade " + g + ", for " + pageUrl;
     });
   }
 
