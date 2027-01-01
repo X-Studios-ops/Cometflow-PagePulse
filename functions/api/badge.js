@@ -4,6 +4,7 @@
 import { validateUrl, isPublicHost } from "./_check-lib.js";
 import { runSiteCheck } from "./check.js";
 import { scoreSiteData } from "./_site-score.js";
+import { psiCacheKey, readPsiCache, writePsiCache, hasRealLighthouse } from "./_psi-cache.js";
 function gradeFor(score) {
   if (score >= 95) return "A+";
   if (score >= 90) return "A";
@@ -22,8 +23,12 @@ function escAttr(s) { return String(s).replace(/[&<>\"]/g, (c) => ({ "&": "&amp;
 
 // Same PageSpeed Insights request the /api/psi endpoint makes.
 // Returns the PSI JSON, or null when PSI is missing, busy or fails.
-async function fetchPsi(target, strategy, key) {
+async function fetchPsi(target, strategy, key, cacheKey) {
   if (!key) return null;
+  if (cacheKey) {
+    const cached = await readPsiCache(cacheKey);
+    if (cached) return cached;
+  }
   const TIMEOUT_MS = 30000;
   const endpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
   const params = new URLSearchParams();
@@ -57,7 +62,9 @@ async function fetchPsi(target, strategy, key) {
     clearTimeout(t);
     if (res.ok) {
       try {
-        return await res.json();
+        const data = await res.json();
+        if (cacheKey && hasRealLighthouse(data)) await writePsiCache(cacheKey, data);
+        return data;
       } catch (e) {
         return null;
       }
@@ -87,7 +94,8 @@ export async function onRequest(context) {
   try {
     // Run the report's site check and PageSpeed Insights, then score with the
     // same logic as computeScore(psiData, siteData) in app-core.js.
-    const psiPromise = fetchPsi(target, strategy, context.env && context.env.PSI_API_KEY).catch(() => null);
+    const psiCacheKeyReq = psiCacheKey(context.request.url, target, strategy);
+    const psiPromise = fetchPsi(target, strategy, context.env && context.env.PSI_API_KEY, psiCacheKeyReq).catch(() => null);
     const sitePromise = runSiteCheck(target, new Map()).catch(() => null);
     const [siteResult, psiResult] = await Promise.all([sitePromise, psiPromise]);
     const scored = scoreSiteData(siteResult, psiResult);

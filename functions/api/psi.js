@@ -1,6 +1,8 @@
 // Cloudflare Pages Function: GET /api/psi?url=...&strategy=mobile|desktop
 // Proxies Google PageSpeed Insights v5, injecting PSI_API_KEY from env.
 
+import { psiCacheKey, readPsiCache, writePsiCache, hasRealLighthouse } from "./_psi-cache.js";
+
 const TIMEOUT_MS = 30000;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const RATE_LIMIT_MAX = 20;
@@ -101,6 +103,11 @@ export async function onRequest(context) {
   const key = env && env.PSI_API_KEY;
   if (!key) return json({ error: "PSI_API_KEY is not configured on the server." }, 500);
 
+  // Serve a recent successful PSI payload from cache when available.
+  const cacheKey = psiCacheKey(request.url, target, strategy);
+  const cached = await readPsiCache(cacheKey);
+  if (cached) return json(Object.assign({}, cached, { cached: true }), 200);
+
   const endpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
   const params = new URLSearchParams();
   params.set("url", target.toString());
@@ -139,6 +146,7 @@ export async function onRequest(context) {
     if (res.ok) {
       try {
         const data = await res.json();
+        if (hasRealLighthouse(data)) await writePsiCache(cacheKey, data);
         return json(data, 200);
       } catch (e) {
         lastStatus = res.status || 502;
