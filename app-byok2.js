@@ -261,7 +261,7 @@
           '</select></div>' +
           (host
             ? (match
-              ? '<p class="tk-hint">Site <strong>' + esc(s.customDomain || match.name) + '</strong> matches the checked site (' + esc(host) + ').</p>'
+              ? '<p class="tk-hint">Site <strong>' + esc(match.customDomain || match.name) + '</strong> matches the checked site (' + esc(host) + ').</p>'
               : '<p class="tk-hint">No site matches the checked site (' + esc(host) + '). Pick a site below.</p>')
             : '<p class="tk-hint">Run a site check first to match a site to your site. You can still pick a site below.</p>') +
           '<div id="tkResult"></div>';
