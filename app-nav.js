@@ -27,7 +27,9 @@
         { href: "integrations.html", text: "All integrations", icon: "hub" },
         { href: "search-console.html", text: "Google Search Console", dot: "gsc", icon: "gsc" },
         { href: "analytics.html", text: "Google Analytics", dot: "ga", icon: "ga" },
-        { href: "github.html", text: "GitHub", dot: "github", icon: "github" }
+        { href: "github.html", text: "GitHub", dot: "github", icon: "github" },
+        { href: "bing-webmaster.html", text: "Bing Webmaster Tools", dot: "bing", icon: "bing" },
+        { href: "cloudflare.html", text: "Cloudflare", dot: "cf", icon: "cloudflare" }
       ]
     },
     {
@@ -53,6 +55,8 @@
     gsc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/><path d="M8 12.5l1.7-2.3 1.5 1.8 1.4-2.6 1.1 3"/></svg>',
     ga: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 18v-6"/><path d="M12 18V6"/><path d="M18 18v-7"/></svg>',
     github: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="10" r="2"/><path d="M8 8v8"/><path d="M16 12c0 2.4-3 2.4-6 2.4"/></svg>',
+    bing: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/><path d="M10 8v5.5l3.5 1.4"/></svg>',
+    cloudflare: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-6.97A5 5 0 0 0 8.5 9.5 3.5 3.5 0 0 0 7 18z"/></svg>',
     badge: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 8.7l5.4-.8z"/></svg>',
     shield: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>',
     doc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>'
@@ -77,6 +81,8 @@
   function isConnected(kind) {
     try {
       if (kind === "github" && localStorage.getItem("pp_github_token")) return true;
+      if (kind === "bing") return !!localStorage.getItem("pp_bing_api_key");
+      if (kind === "cf") return !!localStorage.getItem("pp_cloudflare_token");
       if (typeof connectStatus === "undefined" || !connectStatus) return false;
       if (kind === "gsc") return !!(connectStatus["GOOGLE_SEARCH_CONSOLE"] && connectStatus["GOOGLE_SEARCH_CONSOLE"].connected);
       if (kind === "ga") return !!(connectStatus["GOOGLE_ANALYTICS"] && connectStatus["GOOGLE_ANALYTICS"].connected);
@@ -154,7 +160,7 @@
         window.ppHistory.open(entry.url);
         closeDrawer();
       });
-      var removeBtn = el("button", "pp-history-remove", "×");
+      var removeBtn = el("button", "pp-history-remove", "\u00d7");
       removeBtn.type = "button";
       removeBtn.setAttribute("aria-label", "Remove " + entry.url + " from history");
       removeBtn.addEventListener("click", function () {
@@ -188,7 +194,7 @@
     brand.appendChild(name);
     nav.appendChild(brand);
 
-    var closeBtn = el("button", "pp-nav-close", "×");
+    var closeBtn = el("button", "pp-nav-close", "\u00d7");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "Close features menu");
     closeBtn.addEventListener("click", closeDrawer);
@@ -283,7 +289,7 @@
 
     var header = document.querySelector(".header-inner");
     if (header) {
-      toggle = el("button", "pp-nav-toggle", "☰");
+      toggle = el("button", "pp-nav-toggle", "\u2630");
       toggle.type = "button";
       toggle.setAttribute("aria-label", "Open features menu");
       toggle.setAttribute("aria-expanded", "false");
