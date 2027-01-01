@@ -101,27 +101,6 @@ export async function onRequest(context) {
   const strategy = (url.searchParams.get("strategy") || "mobile").toLowerCase();
   if (strategy !== "mobile" && strategy !== "desktop") return json({ error: "Invalid strategy." }, 400);
 
-  // TEMP test flag: inspect the CrUX fallback call in production.
-  if (url.searchParams.get("forceFallback") === "1") {
-    const testKey = env && (env.CRUX_API_KEY || env.PSI_API_KEY);
-    const endpoint = "https://chromeuxreport.googleapis.com/v1/records:queryRecord?key=" + encodeURIComponent(testKey || "");
-    const raw = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: target.toString(), formFactor: strategy === "desktop" ? "DESKTOP" : "PHONE", metrics: ["largest_contentful_paint"] }),
-    });
-    const rawTxt = await raw.text();
-    let rawJson = null;
-    try { rawJson = JSON.parse(rawTxt); } catch (e) {}
-    return json({
-      cruxStatus: raw.status,
-      cruxError: rawJson && rawJson.error ? rawJson.error.message : (rawJson && rawJson.record ? "ok" : rawTxt.slice(0, 300)),
-      hasCruxKey: !!(env && env.CRUX_API_KEY),
-      hasWptKey: !!(env && env.WPT_API_KEY),
-      usingKey: env && env.CRUX_API_KEY ? "CRUX_API_KEY" : (env && env.PSI_API_KEY ? "PSI_API_KEY" : "none"),
-    }, 200);
-  }
-
   const key = env && env.PSI_API_KEY;
   if (!key) {
     const fallback = await runPsiFallback(env, target, strategy);
