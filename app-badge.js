@@ -151,8 +151,6 @@
       if (token !== badgeToken) return;
       var cap = document.getElementById("badgeScoreCaption");
       if (cap) cap.textContent = "Live badge with this page's score.";
-      var img = preview.querySelector("img");
-      if (img) img.alt = "Cometflow SiteSage score badge: " + n + " / 100, Grade " + g + ", for " + pageUrl;
     });
   }
 
