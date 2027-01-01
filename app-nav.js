@@ -33,6 +33,8 @@
         { href: "vercel.html", text: "Vercel", dot: "vercel", icon: "vercel" },
         { href: "netlify.html", text: "Netlify", dot: "netlify", icon: "netlify" },
         { href: "wordpress.html", text: "WordPress", dot: "wp", icon: "wordpress" },
+        { href: "brightlocal.html", text: "BrightLocal", dot: "brightlocal", icon: "brightlocal" },
+        { href: "localfalcon.html", text: "Local Falcon", dot: "localfalcon", icon: "localfalcon" },
         { href: "slack.html", text: "Slack alerts", dot: "slack", icon: "slack" },
         { href: "discord.html", text: "Discord alerts", dot: "discord", icon: "discord" },
         { href: "alerts.html", text: "Email alerts", icon: "alerts" }
@@ -66,6 +68,8 @@
     vercel: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L12 7l7 12z"/></svg>',
     netlify: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 9v6M9 12h6"/></svg>',
     wordpress: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 9l2.3 7 2.2-5 2.3 5 2.2-7"/></svg>',
+    brightlocal: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>',
+    localfalcon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L12 7l7 12z"/><circle cx="12" cy="14" r="2"/></svg>',
     slack: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM15 5a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM5 9a1 1 0 1 0-2 0 1 1 0 0 0 2 0zM5 15a1 1 0 1 0-2 0 1 1 0 0 0 2 0z"/><path d="M9 8h4v2H9zM14 9v4h-2V9zM9 14h4v2H9zM7 9v4h2V9z"/></svg>',
     discord: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8c1.5-1.3 3.2-2 5-2s3.5.7 5 2"/><path d="M7 8l-1.5 8c1.5 1.3 3.2 2 5 2s3.5-.7 5-2L17 8"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg>',
     alerts: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4-2.8 6.8-7 8-4.2-1.2-7-4-7-8V7z"/><path d="M9 12l2 2 4-4"/></svg>',
@@ -98,6 +102,8 @@
       if (kind === "vercel") return !!localStorage.getItem("pp_vercel_token");
       if (kind === "netlify") return !!localStorage.getItem("pp_netlify_token");
       if (kind === "wp") return !!localStorage.getItem("pp_wp_site");
+      if (kind === "brightlocal") return !!localStorage.getItem("pp_brightlocal_key");
+      if (kind === "localfalcon") return !!localStorage.getItem("pp_localfalcon_key");
       if (kind === "slack") return !!localStorage.getItem("pp_slack_webhook");
       if (kind === "discord") return !!localStorage.getItem("pp_discord_webhook");
       if (typeof connectStatus === "undefined" || !connectStatus) return false;
