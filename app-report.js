@@ -372,9 +372,10 @@ function renderHowToFix() {
   if (!el) return;
   const fixes = buildHowToFixes();
   if (lastResult) lastResult.fixes = fixes;
-  const partialNote = (lastResult && lastResult.psiBusy)
+  const sourceNote = (lastResult && typeof sourceNoteFor === "function") ? sourceNoteFor(lastResult.source, lastResult.sourceScope) : '';
+  const partialNote = ((lastResult && lastResult.psiBusy)
     ? '<p class="panel-sub">Some fixes are hidden because a few checks could not run.</p>'
-    : '';
+    : '') + (sourceNote ? '<p class="panel-sub">' + esc(sourceNote) + '</p>' : '');
   if (!fixes.length) {
     el.innerHTML = '<div class="how-to-fix-card">' + partialNote + '<p class="panel-sub">Nothing to fix. All checks passed.</p></div>';
     return;
