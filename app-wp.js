@@ -37,6 +37,10 @@
       });
   }
 
+  function statCard(label, value) {
+    return '<div class="tk-stat"><div class="tk-stat-value">' + esc(value) + '</div><div class="tk-stat-label">' + esc(label) + '</div></div>';
+  }
+
   /* ---------- WordPress ---------- */
   var WP_KEYS = { site: "pp_wp_site", user: "pp_wp_user", pass: "pp_wp_password" };
 
