@@ -33,7 +33,7 @@
       '<svg class="mascot" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
       '<ellipse class="mascot-shadow" cx="24" cy="44" rx="11" ry="2.2"></ellipse>' +
       '<g class="mascot-bob">' +
-      '<path class="mascot-body" d="M24 4.5c11.4 0 19.5 7.7 19.5 19.1 0 11.9-7.6 19.9-19.5 19.9S4.5 35.5 4.5 23.6C4.5 12.2 12.6 4.5 24 4.5Z"></path>' +
+      '<path class="mascot-body" d="M24 4.5c11.4 0 19.5 7.7 19.5 19.9 0 11.9-7.6 19.9-19.5 19.9S4.5 35.5 4.5 23.6C4.5 12.2 12.6 4.5 24 4.5Z"></path>' +
       '<ellipse class="mascot-shine" cx="16" cy="13" rx="5.2" ry="3.4"></ellipse>' +
       '<g class="mascot-eyes">' +
       '<ellipse class="mascot-eye" cx="17.5" cy="22.5" rx="4.2" ry="4.8"></ellipse>' +
@@ -214,6 +214,10 @@
     return parts.join(" · ");
   }
 
+  function cleanReply(text) {
+    return String(text || "").replace(/\*\*/g, "").replace(/\|/g, "").trim();
+  }
+
   function renderContextChip() {
     if (!els.contextChip) return;
     var ctx = readCheckContext();
@@ -232,8 +236,12 @@
   function buildPrompt(userText, sessions) {
     var ctx = readCheckContext();
     var lines = [];
-    lines.push("You are SiteSage AI, the assistant inside Cometflow SiteSage (a website audit tool).");
-    lines.push("Answer clearly and practically for a website owner or developer. Use short sections or bullets when useful.");
+    lines.push("You are SiteSage AI, the friendly assistant inside Cometflow SiteSage, a website audit tool.");
+    lines.push("Write like a friendly personal assistant in a chat app. Keep replies short: two or three short paragraphs, or a few short lines, like texting. Use simple everyday English. A little warmth and an emoji now and then is fine.");
+    lines.push("Never use markdown tables. Never use headings. Never use bold stars (**). Never use long nested lists.");
+    lines.push("Use bullet lists only when the user asks for steps, and then keep them to three or four short lines.");
+    lines.push("Ask a short follow-up question when it helps.");
+    lines.push("Answer only from real check data in this browser session. If no check has run yet, say so plainly. Do not invent scores, data, or features. Every number about the user's site must come from the check context below.");
     if (ctx && ctx.siteUrl) {
       lines.push("");
       lines.push("Current check context from this browser session:");
@@ -266,6 +274,13 @@
       lines.push("");
       lines.push("No website check has run yet on this site. If the user asks about their score, failed checks, or site results, say plainly that no check has run yet and ask them to run a check on the home page first. Do not invent any scores or check results.");
     }
+    lines.push("");
+    lines.push("Integrations SiteSage has:");
+    lines.push("- Google Search Console, Google Analytics (GA4), GitHub, Bing Webmaster Tools, Cloudflare, Vercel, Netlify, WordPress: connect with the user's own login or token, then SiteSage can talk about their real data.");
+    lines.push("- BrightLocal and Local Falcon: local SEO tools that need the user's own paid API key.");
+    lines.push("- Slack alerts and Discord alerts: send a message to the user's own Slack or Discord channel with their own webhook URL.");
+    lines.push("- Email alerts: coming soon, not live yet.");
+    lines.push("Facts to state only when asked: each integration has its own page at /integrations; users paste their own key or webhook and it stays in their browser only, never on our server; keys are never shared; some tools need a paid account. If the user asks how to connect something, give short steps in plain sentences and point to the integration's page. If the user asks about something SiteSage does not have, say so plainly and do not invent integrations or features.");
     lines.push("");
     lines.push("Recent conversation in this chat:");
     var history = sessions.slice(0, -1).slice(-10);
@@ -729,7 +744,7 @@
           if (!answer) {
             throw new Error((data && (data.reason || data.error)) || "The provider returned an empty answer. Check the model name and try again.");
           }
-          return String(answer).trim();
+          return cleanReply(String(answer).trim());
         });
       })
       .then(function (answer) {
