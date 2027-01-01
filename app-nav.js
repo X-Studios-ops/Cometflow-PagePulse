@@ -29,7 +29,10 @@
         { href: "analytics.html", text: "Google Analytics", dot: "ga", icon: "ga" },
         { href: "github.html", text: "GitHub", dot: "github", icon: "github" },
         { href: "bing-webmaster.html", text: "Bing Webmaster Tools", dot: "bing", icon: "bing" },
-        { href: "cloudflare.html", text: "Cloudflare", dot: "cf", icon: "cloudflare" }
+        { href: "cloudflare.html", text: "Cloudflare", dot: "cf", icon: "cloudflare" },
+        { href: "vercel.html", text: "Vercel", dot: "vercel", icon: "vercel" },
+        { href: "netlify.html", text: "Netlify", dot: "netlify", icon: "netlify" },
+        { href: "wordpress.html", text: "WordPress", dot: "wp", icon: "wordpress" }
       ]
     },
     {
@@ -57,6 +60,9 @@
     github: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="10" r="2"/><path d="M8 8v8"/><path d="M16 12c0 2.4-3 2.4-6 2.4"/></svg>',
     bing: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/><path d="M10 8v5.5l3.5 1.4"/></svg>',
     cloudflare: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a3.5 3.5 0 0 0 .5-6.97A5 5 0 0 0 8.5 9.5 3.5 3.5 0 0 0 7 18z"/></svg>',
+    vercel: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L12 7l7 12z"/></svg>',
+    netlify: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 9v6M9 12h6"/></svg>',
+    wordpress: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 9l2.3 7 2.2-5 2.3 5 2.2-7"/></svg>',
     badge: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 8.7l5.4-.8z"/></svg>',
     shield: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>',
     doc: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>'
@@ -83,6 +89,9 @@
       if (kind === "github" && localStorage.getItem("pp_github_token")) return true;
       if (kind === "bing") return !!localStorage.getItem("pp_bing_api_key");
       if (kind === "cf") return !!localStorage.getItem("pp_cloudflare_token");
+      if (kind === "vercel") return !!localStorage.getItem("pp_vercel_token");
+      if (kind === "netlify") return !!localStorage.getItem("pp_netlify_token");
+      if (kind === "wp") return !!localStorage.getItem("pp_wp_site");
       if (typeof connectStatus === "undefined" || !connectStatus) return false;
       if (kind === "gsc") return !!(connectStatus["GOOGLE_SEARCH_CONSOLE"] && connectStatus["GOOGLE_SEARCH_CONSOLE"].connected);
       if (kind === "ga") return !!(connectStatus["GOOGLE_ANALYTICS"] && connectStatus["GOOGLE_ANALYTICS"].connected);
