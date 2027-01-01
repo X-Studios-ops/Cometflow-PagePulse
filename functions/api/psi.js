@@ -101,6 +101,13 @@ export async function onRequest(context) {
   const strategy = (url.searchParams.get("strategy") || "mobile").toLowerCase();
   if (strategy !== "mobile" && strategy !== "desktop") return json({ error: "Invalid strategy." }, 400);
 
+  // TEMP test flag: skip PSI to exercise the fallback chain in production.
+  if (url.searchParams.get("forceFallback") === "1") {
+    const fallbackTest = await runPsiFallback(env, target, strategy);
+    if (fallbackTest) return json(fallbackTest, 200);
+    return json({ error: "Fallback test: all sources failed.", busy: false }, 503);
+  }
+
   const key = env && env.PSI_API_KEY;
   if (!key) {
     const fallback = await runPsiFallback(env, target, strategy);
