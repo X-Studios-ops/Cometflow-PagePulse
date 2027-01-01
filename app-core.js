@@ -104,6 +104,15 @@ function esc(s) {
   return String(s).replace(/[&<>\"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// Short plain line that names the fallback source when PageSpeed was not used.
+function sourceNoteFor(source, scope) {
+  if (source === "crux") {
+    return "PageSpeed was busy, so these numbers came from real user data (CrUX)" + (scope === "origin" ? " for the whole site" : "") + ".";
+  }
+  if (source === "webpagetest") return "These numbers came from WebPageTest because PageSpeed was busy.";
+  return "";
+}
+
 function setRing(score) {
   const n = Math.max(0, Math.min(100, Number(score) || 0));
   const circumference = 326.73;
@@ -149,9 +158,11 @@ function renderMetrics(lhr) {
     { id: "cumulative-layout-shift", label: "Cumulative Layout Shift" },
     { id: "speed-index", label: "Speed Index" },
     { id: "interactive", label: "Time to Interactive" },
+    { id: "interaction-to-next-paint", label: "Interaction to Next Paint", optional: true },
   ];
   metricDefs.forEach((m) => {
     const a = audits[m.id];
+    if (m.optional && !a) return;
     const div = document.createElement("div");
     div.className = "metric" + (a && a.displayValue ? "" : " na");
     const val = a && a.displayValue ? a.displayValue : "n/a";
