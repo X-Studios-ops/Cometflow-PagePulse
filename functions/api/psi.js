@@ -101,11 +101,25 @@ export async function onRequest(context) {
   const strategy = (url.searchParams.get("strategy") || "mobile").toLowerCase();
   if (strategy !== "mobile" && strategy !== "desktop") return json({ error: "Invalid strategy." }, 400);
 
-  // TEMP test flag: skip PSI to exercise the fallback chain in production.
+  // TEMP test flag: inspect the CrUX fallback call in production.
   if (url.searchParams.get("forceFallback") === "1") {
-    const fallbackTest = await runPsiFallback(env, target, strategy);
-    if (fallbackTest) return json(fallbackTest, 200);
-    return json({ error: "Fallback test: all sources failed.", busy: false }, 503);
+    const testKey = env && (env.CRUX_API_KEY || env.PSI_API_KEY);
+    const endpoint = "https://chromeuxreport.googleapis.com/v1/records:queryRecord?key=" + encodeURIComponent(testKey || "");
+    const raw = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: target.toString(), formFactor: strategy === "desktop" ? "DESKTOP" : "PHONE", metrics: ["largest_contentful_paint"] }),
+    });
+    const rawTxt = await raw.text();
+    let rawJson = null;
+    try { rawJson = JSON.parse(rawTxt); } catch (e) {}
+    return json({
+      cruxStatus: raw.status,
+      cruxError: rawJson && rawJson.error ? rawJson.error.message : (rawJson && rawJson.record ? "ok" : rawTxt.slice(0, 300)),
+      hasCruxKey: !!(env && env.CRUX_API_KEY),
+      hasWptKey: !!(env && env.WPT_API_KEY),
+      usingKey: env && env.CRUX_API_KEY ? "CRUX_API_KEY" : (env && env.PSI_API_KEY ? "PSI_API_KEY" : "none"),
+    }, 200);
   }
 
   const key = env && env.PSI_API_KEY;
