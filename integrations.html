@@ -53,7 +53,7 @@
         </span>
         <p class="int-kicker">Integrations</p>
         <h2>Bring your own data in.</h2>
-        <p class="int-lead">Pick an integration below. Each one has its own page with real data: search clicks, traffic sources, and repository health.</p>
+        <p class="int-lead">Pick an integration below. Each one has its own page with real data: search clicks, traffic sources, repository health, local SEO and alerts.</p>
       </div>
 
       <div class="int-grid">
@@ -99,7 +99,7 @@
           </span>
           <span class="int-tile-body">
             <span class="int-tile-name">GitHub</span>
-            <span class="int-tile-desc">Inspect repositories, commits, issues and repo health.</span>
+            <span class="int-tile-desc">Repository, languages, commits and branch data.</span>
           </span>
           <span class="int-tile-arrow" aria-hidden="true">→</span>
         </a>
@@ -109,25 +109,25 @@
             <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="14" cy="14" r="8" />
               <path d="M20 20l6 6" />
-              <path d="M11 11v6l5 2" />
+              <path d="M10 12v6.5l4.5 1.6" />
             </svg>
           </span>
           <span class="int-tile-body">
             <span class="int-tile-name">Bing Webmaster Tools</span>
-            <span class="int-tile-desc">Your Bing sites and basic index data, with your own free API key.</span>
+            <span class="int-tile-desc">Clicks, impressions, backlinks and crawl health.</span>
           </span>
-          <span class="int-tile-arrow" aria-hidden="true">→</span>
+          <span class="int-tile-arrow" aria-hidden="true">←</span>
         </a>
 
         <a class="int-tile int-tile--cf" href="cloudflare.html">
           <span class="int-tile-icon" aria-hidden="true">
             <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 23h14a4.5 4.5 0 0 0 .6-8.96A6.5 6.5 0 0 0 11 12.6 5 5 0 0 0 9 23z" />
+              <path d="M10 24h22a5 5 0 0 0 .7-10.2A7.5 7.5 0 0 0 13.5 12.5 5.5 5.5 0 0 0 10 24z" />
             </svg>
           </span>
           <span class="int-tile-body">
             <span class="int-tile-name">Cloudflare</span>
-            <span class="int-tile-desc">Your zones and basic zone info, with your own free API token.</span>
+            <span class="int-tile-desc">Zone analytics, traffic and security data.</span>
           </span>
           <span class="int-tile-arrow" aria-hidden="true">→</span>
         </a>
@@ -135,26 +135,26 @@
         <a class="int-tile int-tile--vercel" href="vercel.html">
           <span class="int-tile-icon" aria-hidden="true">
             <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 26L16 8l10 18z" />
+              <path d="M10 28L16 10L22 28" />
             </svg>
           </span>
           <span class="int-tile-body">
             <span class="int-tile-name">Vercel</span>
-            <span class="int-tile-desc">Your projects, framework, latest deploy state and domain, with your own free API token.</span>
+            <span class="int-tile-desc">Projects, deployments and build status.</span>
           </span>
-          <span class="int-tile-arrow" aria-hidden="true">→</span>
+          <span class="int-tile-arrow" aria-hidden="true">←</span>
         </a>
 
         <a class="int-tile int-tile--netlify" href="netlify.html">
           <span class="int-tile-icon" aria-hidden="true">
             <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 4l12 12-12 12L4 16z" />
-              <path d="M16 11v10M11 16h10" />
+              <path d="M16 3l12 12-12 12-12-12z" />
+              <path d="M16 9v6M11 14h10" />
             </svg>
           </span>
           <span class="int-tile-body">
             <span class="int-tile-name">Netlify</span>
-            <span class="int-tile-desc">Your sites, build settings and last published deploy, with your own free access token.</span>
+            <span class="int-tile-desc">Sites, deploys and build status.</span>
           </span>
           <span class="int-tile-arrow" aria-hidden="true">→</span>
         </a>
@@ -162,15 +162,66 @@
         <a class="int-tile int-tile--wp" href="wordpress.html">
           <span class="int-tile-icon" aria-hidden="true">
             <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="16" cy="16" r="11" />
-              <path d="M10 12l3 9 3-7 3 7 3-9" />
+              <circle cx="16" cy="16" r="8" />
+              <path d="M10.5 12.5l3 9 2.8-6 2.8 6 3-9" />
             </svg>
           </span>
           <span class="int-tile-body">
             <span class="int-tile-name">WordPress</span>
-            <span class="int-tile-desc">Site name, post count and REST API status, with your own site URL and application password.</span>
+            <span class="int-tile-desc">Posts, pages, plugins and site status.</span>
+          </span>
+          <span class="int-tile-arrow" aria-hidden="true">←</span>
+        </a>
+
+        <a class="int-tile int-tile--slack" href="slack.html">
+          <span class="int-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 9a2.5 2.5 0 0 0-5 0v2.5h5z" />
+              <path d="M19 9a2.5 2.5 0 0 0 5 0v-2.5h-5z" />
+              <path d="M9 13a2.5 2.5 0 0 0 0 5h2.5v-5z" />
+              <path d="M9 19a2.5 2.5 0 0 0 0 5h2.5v-2.5z" />
+              <rect x="11.5" y="11.5" width="5" height="5" rx="1" />
+              <path d="M16.5 13h2.5a2.5 2.5 0 0 1 0 5h-2.5z" />
+              <path d="M13 16.5v2.5a2.5 2.5 0 0 0 5 0v-2.5z" />
+              <path d="M16.5 11.5h2.5a2.5 2.5 0 0 0 0-5h-2.5z" />
+              <path d="M13 9V6.5a2.5 2.5 0 0 0-5 0V9z" />
+            </svg>
+          </span>
+          <span class="int-tile-body">
+            <span class="int-tile-name">Slack alerts</span>
+            <span class="int-tile-desc">Send site alerts to your own Slack channel with your own Incoming Webhook URL.</span>
           </span>
           <span class="int-tile-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <a class="int-tile int-tile--discord" href="discord.html">
+          <span class="int-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 11c2-2.5 5-4 8-4s6 1.5 8 4" />
+              <path d="M8 11l-2 13c2 2 5 3 8 3s6-1 8-3l-2-13" />
+              <circle cx="12" cy="18" r="1.5" />
+              <circle cx="20" cy="18" r="1.5" />
+            </svg>
+          </span>
+          <span class="int-tile-body">
+            <span class="int-tile-name">Discord alerts</span>
+            <span class="int-tile-desc">Send site alerts to your own Discord channel with your own webhook URL.</span>
+          </span>
+          <span class="int-tile-arrow" aria-hidden="true">←</span>
+        </a>
+
+        <a class="int-tile int-tile--alerts" href="alerts.html">
+          <span class="int-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4l10 6v8c0 6-4 10-10 12-6-2-10-6-10-12V10z" />
+              <path d="M12 16l3 3 5-6" />
+            </svg>
+          </span>
+          <span class="int-tile-body">
+            <span class="int-tile-name">Email alerts</span>
+            <span class="int-tile-desc">Email alerts to your own address. Honest status: available soon.</span>
+          </span>
+          <span class="int-tile-arrow" aria-hidden="true">←</span>
         </a>
       </div>
 
@@ -180,7 +231,7 @@
 
       <p class="int-foot"><a href="index.html">← Back to the website checker</a></p>
     </div>
-  </main>
+    </main>
 
   <footer class="site-footer">
     <div class="container">
