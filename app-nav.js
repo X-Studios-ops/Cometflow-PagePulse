@@ -29,15 +29,8 @@
         { href: "analytics.html", text: "Google Analytics", dot: "ga", icon: "ga" },
         { href: "github.html", text: "GitHub", dot: "github", icon: "github" },
         { href: "bing-webmaster.html", text: "Bing Webmaster Tools", dot: "bing", icon: "bing" },
-        { href: "cloudflare.html", text: "Cloudflare", dot: "cf", icon: "cloudflare" },
-        { href: "vercel.html", text: "Vercel", dot: "vercel", icon: "vercel" },
-        { href: "netlify.html", text: "Netlify", dot: "netlify", icon: "netlify" },
-        { href: "wordpress.html", text: "WordPress", dot: "wp", icon: "wordpress" },
-        { href: "brightlocal.html", text: "BrightLocal", dot: "brightlocal", icon: "brightlocal" },
-        { href: "localfalcon.html", text: "Local Falcon", dot: "localfalcon", icon: "localfalcon" },
         { href: "slack.html", text: "Slack alerts", dot: "slack", icon: "slack" },
-        { href: "discord.html", text: "Discord alerts", dot: "discord", icon: "discord" },
-        { href: "alerts.html", text: "Email alerts", icon: "alerts" }
+        { href: "brightlocal.html", text: "BrightLocal", dot: "brightlocal", icon: "brightlocal" }
       ]
     },
     {
