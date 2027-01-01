@@ -15,7 +15,7 @@ export function preflight() {
     headers: {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Bing-Api-Key, X-CF-Token, X-Vercel-Token, X-Netlify-Token, X-WP-User, X-WP-App-Password",
+      "Access-Control-Allow-Headers": "Content-Type, X-Bing-Api-Key, X-CF-Token, X-Vercel-Token, X-Netlify-Token, X-WP-User, X-WP-App-Password, X-Brightlocal-Api-Key, X-Localfalcon-Api-Key",
     },
   });
 }
