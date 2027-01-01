@@ -57,8 +57,9 @@ function renderScoreBreakdown(score) {
   scoreBreakdownEl.innerHTML = `<div class="score-breakdown-head">How the score was made</div>${rows}<div class="score-breakdown-sum">${esc(summary)}</div>`;
 }
 
-function renderScoreResult(score, url) {
+function renderScoreResult(score, url, source, scope) {
   const overall = score ? score.overall : null;
+  const sourceNote = typeof sourceNoteFor === "function" ? sourceNoteFor(source, scope) : "";
   scoreUrl.textContent = url || "";
   if (overall == null) {
     overallScoreEl.textContent = "—";
@@ -83,7 +84,7 @@ function renderScoreResult(score, url) {
   countUp(overallScoreEl, overall, 1100);
   setRing(overall);
   const g = gradeInfo(overall);
-  scoreSummary.textContent = "Overall score " + overall + " / 100" + (score.lighthouseAvailable ? "" : " — PageSpeed unavailable, score from site checks only");
+  scoreSummary.textContent = "Overall score " + overall + " / 100" + (score.lighthouseAvailable ? "" : " — PageSpeed unavailable, score from site checks only") + (sourceNote ? ". " + sourceNote : "");
   if (gradeBadgeEl) {
     gradeBadgeEl.textContent = g.grade;
     gradeBadgeEl.className = "grade-badge " + scoreClass(overall);
@@ -106,7 +107,9 @@ function renderScoreResult(score, url) {
     }
     countUp(num, n, 900);
     card.classList.add(scoreClass(n));
-    status.textContent = n >= 90 ? "Good" : n >= 50 ? "Needs work" : "Poor";
+    status.textContent = sourceNote
+      ? (source === "crux" ? "From CrUX (real user data)" : "From WebPageTest")
+      : (n >= 90 ? "Good" : n >= 50 ? "Needs work" : "Poor");
   });
 
   renderScoreBreakdown(score);
@@ -116,10 +119,19 @@ function renderScoreResult(score, url) {
 function renderPsi(data, url, siteData) {
   const lhr = data.lighthouseResult;
   if (!lhr) throw new Error("No Lighthouse result returned.");
+  const source = data.source || "psi";
   const score = computeScore(data, siteData || null);
-  renderScoreResult(score, url);
+  renderScoreResult(score, url, source, data.scope);
   renderMetrics(lhr);
-  renderFixes(lhr);
+  if (source === "psi") {
+    renderFixes(lhr);
+  } else {
+    const note = sourceNoteFor(source, data.scope);
+    quickWinsEl.innerHTML = "";
+    quickWinsEl.classList.add("hidden");
+    allFixes = [];
+    fixListEl.innerHTML = `<p class="panel-sub">${esc(note)} PageSpeed audit details are not available for this source.</p>`;
+  }
   if (typeof renderHowToFix === "function") renderHowToFix();
 }
 
@@ -281,6 +293,8 @@ form.addEventListener("submit", async (e) => {
 
   const psiData = strategy === "desktop" ? psiDesktop : psiMobile;
   const psiErr = strategy === "desktop" ? psiDesktopErr : psiMobileErr;
+  const source = (psiData && psiData.source) || "";
+  const sourceScope = (psiData && psiData.scope) || "";
   const psiBusy = !!(psiErr && /busy/i.test(psiErr.message || ""));
   const score = computeScore(psiData || null, siteData || null);
 
@@ -307,6 +321,8 @@ form.addEventListener("submit", async (e) => {
     score: score,
     mentions: mentionsResult,
     psiBusy: psiBusy,
+    source: source,
+    sourceScope: sourceScope,
     siteErrorMessage: siteErr ? (siteErr.message || "unknown error") : "",
     psiErrorMessage: psiErr ? (psiErr.message || "PageSpeed check failed.") : "",
     errorLines: errors,
@@ -445,6 +461,10 @@ function buildReportText() {
     const finals = SCORE_CATS.map((c) => score.categories[c.key].final).filter((n) => n != null);
     lines.push("Score breakdown: overall = average of (" + finals.join(" + ") + ") / " + finals.length + " = " + score.overall);
     if (lastResult.psiBusy) lines.push("PageSpeed: not checked — Google was busy. Try again in a minute.");
+    if (lastResult.source && lastResult.source !== "psi") {
+      const note = sourceNoteFor(lastResult.source, lastResult.sourceScope);
+      if (note) lines.push(note);
+    }
   } else {
     lines.push("Overall score: not checked");
     lines.push(lastResult.psiBusy ? "PageSpeed: not checked — Google was busy. Try again in a minute." : "PageSpeed: unavailable");
