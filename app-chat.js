@@ -218,6 +218,200 @@
     return String(text || "").replace(/\*\*/g, "").replace(/\|/g, "").trim();
   }
 
+  function getComposioUserId() {
+    try {
+      var id = storageGet("pp_composio_user_id");
+      if (!id) {
+        id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("u_" + Math.random().toString(36).slice(2) + Date.now());
+        storageSet("pp_composio_user_id", id);
+      }
+      return id;
+    } catch (e) {
+      return "u_" + Math.random().toString(36).slice(2);
+    }
+  }
+
+  var TOOL_STATUS = {
+    gsc_sites: "Checking your Google Search Console sites...",
+    gsc_search_data: "Checking your Google Search Console data...",
+    ga_properties: "Checking your Google Analytics properties...",
+    ga_report: "Checking your Google Analytics report...",
+    github_repos: "Checking your GitHub repositories...",
+    github_repo: "Checking your GitHub repository...",
+    bing_sites: "Checking your Bing Webmaster sites...",
+    bing_index: "Checking your Bing index data...",
+    cloudflare_zones: "Checking your Cloudflare zones...",
+    cloudflare_zone: "Checking your Cloudflare zone...",
+    vercel_projects: "Checking your Vercel projects...",
+    vercel_project: "Checking your Vercel project...",
+    netlify_sites: "Checking your Netlify sites...",
+    wordpress_info: "Checking your WordPress site...",
+    brightlocal_locations: "Checking your BrightLocal locations...",
+    localfalcon_account: "Checking your Local Falcon account..."
+  };
+
+  function fetchJson(url, headers) {
+    return fetch(url, { headers: headers || {} }).then(function (res) {
+      return res.text().then(function (bodyText) {
+        var data = null;
+        try { data = JSON.parse(bodyText); } catch (e) {}
+        if (!res.ok) {
+          var msg = (data && (data.error || data.message || data.reason)) || bodyText || ("Request failed (" + res.status + ")");
+          if (typeof msg !== "string") msg = JSON.stringify(msg);
+          throw new Error(msg);
+        }
+        if (!data) throw new Error("Empty response from server.");
+        return data;
+      });
+    });
+  }
+
+  function lsGet(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+
+  async function runIntegrationTool(name, args) {
+    args = args || {};
+    var uid = getComposioUserId();
+    if (name === "gsc_sites") {
+      return fetchJson("/api/sc-sites?user_id=" + encodeURIComponent(uid));
+    }
+    if (name === "gsc_search_data") {
+      var site = args.site;
+      if (!site) {
+        var sites = await fetchJson("/api/sc-sites?user_id=" + encodeURIComponent(uid));
+        if (!sites.sites || !sites.sites.length) throw new Error("Google Search Console is not connected or has no sites. Connect it first at /integrations.");
+        site = sites.sites[0].siteUrl;
+      }
+      return fetchJson("/api/sc-analytics?user_id=" + encodeURIComponent(uid) + "&site=" + encodeURIComponent(site));
+    }
+    if (name === "ga_properties") {
+      return fetchJson("/api/ga-properties?user_id=" + encodeURIComponent(uid));
+    }
+    if (name === "ga_report") {
+      var property = args.property;
+      if (!property) {
+        var props = await fetchJson("/api/ga-properties?user_id=" + encodeURIComponent(uid));
+        if (!props.properties || !props.properties.length) throw new Error("Google Analytics is not connected or has no properties. Connect it first at /integrations.");
+        property = props.properties[0].name;
+      }
+      return fetchJson("/api/ga-report?user_id=" + encodeURIComponent(uid) + "&property=" + encodeURIComponent(property));
+    }
+    if (name === "github_repos") {
+      return fetchJson("/api/gh-repos?user_id=" + encodeURIComponent(uid));
+    }
+    if (name === "github_repo") {
+      var repo = args.repo;
+      if (!repo) {
+        var repos = await fetchJson("/api/gh-repos?user_id=" + encodeURIComponent(uid));
+        if (!repos.repos || !repos.repos.length) throw new Error("GitHub is not connected or has no repositories. Connect it first at /integrations.");
+        repo = repos.repos[0].full_name;
+      }
+      return fetchJson("/api/gh-inspect?user_id=" + encodeURIComponent(uid) + "&repo=" + encodeURIComponent(repo));
+    }
+    if (name === "bing_sites") {
+      var bkey = lsGet("pp_bing_api_key");
+      if (!bkey) throw new Error("Bing Webmaster Tools is not connected. Save your Bing API key on the Bing page at /integrations.");
+      return fetchJson("/api/bing-sites", { "X-Bing-Api-Key": bkey });
+    }
+    if (name === "bing_index") {
+      var bkey2 = lsGet("pp_bing_api_key");
+      if (!bkey2) throw new Error("Bing Webmaster Tools is not connected. Save your Bing API key on the Bing page at /integrations.");
+      var bsite = args.site;
+      if (!bsite) {
+        var bsites = await fetchJson("/api/bing-sites", { "X-Bing-Api-Key": bkey2 });
+        if (!bsites.sites || !bsites.sites.length) throw new Error("No sites found in Bing Webmaster Tools.");
+        bsite = bsites.sites[0].url;
+      }
+      return fetchJson("/api/bing-index?site=" + encodeURIComponent(bsite), { "X-Bing-Api-Key": bkey2 });
+    }
+    if (name === "cloudflare_zones") {
+      var cft = lsGet("pp_cloudflare_token");
+      if (!cft) throw new Error("Cloudflare is not connected. Save your Cloudflare token on the Cloudflare page at /integrations.");
+      return fetchJson("/api/cf-zones", { "X-CF-Token": cft });
+    }
+    if (name === "cloudflare_zone") {
+      var cft2 = lsGet("pp_cloudflare_token");
+      if (!cft2) throw new Error("Cloudflare is not connected. Save your Cloudflare token on the Cloudflare page at /integrations.");
+      var zid = args.zone_id || args.id;
+      if (!zid) {
+        var zones = await fetchJson("/api/cf-zones", { "X-CF-Token": cft2 });
+        if (!zones.zones || !zones.zones.length) throw new Error("No zones found in Cloudflare.");
+        zid = zones.zones[0].id;
+      }
+      return fetchJson("/api/cf-zone?zone_id=" + encodeURIComponent(zid), { "X-CF-Token": cft2 });
+    }
+    if (name === "vercel_projects") {
+      var vt = lsGet("pp_vercel_token");
+      if (!vt) throw new Error("Vercel is not connected. Save your Vercel token on the Vercel page at /integrations.");
+      return fetchJson("/api/vercel-projects", { "X-Vercel-Token": vt });
+    }
+    if (name === "vercel_project") {
+      var vt2 = lsGet("pp_vercel_token");
+      if (!vt2) throw new Error("Vercel is not connected. Save your Vercel token on the Vercel page at /integrations.");
+      var vid = args.id;
+      if (!vid) {
+        var vprojects = await fetchJson("/api/vercel-projects", { "X-Vercel-Token": vt2 });
+        if (!vprojects.projects || !vprojects.projects.length) throw new Error("No projects found in Vercel.");
+        vid = vprojects.projects[0].id;
+      }
+      return fetchJson("/api/vercel-project?id=" + encodeURIComponent(vid), { "X-Vercel-Token": vt2 });
+    }
+    if (name === "netlify_sites") {
+      var nt = lsGet("pp_netlify_token");
+      if (!nt) throw new Error("Netlify is not connected. Save your Netlify token on the Netlify page at /integrations.");
+      return fetchJson("/api/netlify-sites", { "X-Netlify-Token": nt });
+    }
+    if (name === "wordpress_info") {
+      var site = args.site || lsGet("pp_wp_site");
+      if (!site) throw new Error("WordPress is not connected. Save your WordPress site URL on the WordPress page at /integrations.");
+      var headers = {};
+      var u = lsGet("pp_wp_user");
+      var p = lsGet("pp_wp_password");
+      if (u && p) { headers["X-WP-User"] = u; headers["X-WP-App-Password"] = p; }
+      return fetchJson("/api/wp-info?site=" + encodeURIComponent(site), headers);
+    }
+    if (name === "brightlocal_locations") {
+      var bl = lsGet("pp_brightlocal_key");
+      if (!bl) throw new Error("BrightLocal is not connected. Save your BrightLocal API key on the BrightLocal page at /integrations.");
+      return fetchJson("/api/brightlocal-locations", { "X-Brightlocal-Api-Key": bl });
+    }
+    if (name === "localfalcon_account") {
+      var lf = lsGet("pp_localfalcon_key");
+      if (!lf) throw new Error("Local Falcon is not connected. Save your Local Falcon API key on the Local Falcon page at /integrations.");
+      return fetchJson("/api/localfalcon-account", { "X-Localfalcon-Api-Key": lf });
+    }
+    throw new Error("Unknown action: " + name);
+  }
+
+  function parseToolCall(text) {
+    var t = String(text || "").trim();
+    t = t.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    if (t.indexOf("{") !== 0 || t.lastIndexOf("}") !== t.length - 1) return null;
+    try {
+      var obj = JSON.parse(t);
+      if (obj && typeof obj.tool === "string" && Object.prototype.hasOwnProperty.call(TOOL_STATUS, obj.tool)) {
+        return { tool: obj.tool, args: (obj.args && typeof obj.args === "object") ? obj.args : {} };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function showStatus(text) {
+    removeStatus();
+    var row = document.createElement("div");
+    row.id = "chatStatusRow";
+    row.className = "msg-row msg-row--ai";
+    var span = document.createElement("span");
+    span.className = "msg-status-text";
+    span.textContent = text;
+    row.appendChild(span);
+    if (els.messages) { els.messages.appendChild(row); scrollToBottom(); }
+  }
+  function removeStatus() {
+    var node = document.getElementById("chatStatusRow");
+    if (node && node.parentNode) node.parentNode.removeChild(node);
+  }
+
+
   function renderContextChip() {
     if (!els.contextChip) return;
     var ctx = readCheckContext();
@@ -280,7 +474,29 @@
     lines.push("- BrightLocal and Local Falcon: local SEO tools that need the user's own paid API key.");
     lines.push("- Slack alerts and Discord alerts: send a message to the user's own Slack or Discord channel with their own webhook URL.");
     lines.push("- Email alerts: coming soon, not live yet.");
+    lines.push("Real data integrations: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress, BrightLocal, Local Falcon. Alerts only: Slack and Discord. Coming soon: Email.");
     lines.push("Facts to state only when asked: each integration has its own page at /integrations; users paste their own key or webhook and it stays in their browser only, never on our server; keys are never shared; some tools need a paid account. If the user asks how to connect something, give short steps in plain sentences and point to the integration's page. If the user asks about something SiteSage does not have, say so plainly and do not invent integrations or features.");
+    lines.push("");
+    lines.push("When the user asks for real data from a connected integration, you can call one action. Reply with a single line of JSON and nothing else, like {\"tool\":\"bing_index\",\"args\":{\"site\":\"example.com\"}}.");
+    lines.push("Actions and what they return:");
+    lines.push("- gsc_sites: list of verified sites in Google Search Console.");
+    lines.push("- gsc_search_data: needs site; returns clicks, impressions, position, top queries, top pages for 28 days.");
+    lines.push("- ga_properties: list of GA4 properties.");
+    lines.push("- ga_report: needs property; returns active users, sessions, views, top pages, top referrers for 28 days.");
+    lines.push("- github_repos: list of the user's repositories.");
+    lines.push("- github_repo: needs repo (owner/name); returns health checks and inspection data.");
+    lines.push("- bing_sites: list of sites in Bing Webmaster Tools.");
+    lines.push("- bing_index: needs site; returns pages in index, crawled pages, crawl errors.");
+    lines.push("- cloudflare_zones: list of Cloudflare zones.");
+    lines.push("- cloudflare_zone: needs zone_id; returns zone status, plan, name servers.");
+    lines.push("- vercel_projects: list of Vercel projects.");
+    lines.push("- vercel_project: needs id; returns framework and latest deploy state.");
+    lines.push("- netlify_sites: list of Netlify sites with state and last publish.");
+    lines.push("- wordpress_info: needs site (or uses saved site); returns site name, post count, REST API health.");
+    lines.push("- brightlocal_locations: list of BrightLocal locations.");
+    lines.push("- localfalcon_account: Local Falcon account info and credits.");
+    lines.push("You may call more than one action across steps to compare data. After you get a tool result, answer in short friendly chat text, no tables, with 2 to 4 plain numbers and one plain sentence saying what the difference means.");
+    lines.push("If an action returns an error or says a tool is not connected, tell the user plainly and give short connect steps. Do not invent data.");
     lines.push("");
     lines.push("Recent conversation in this chat:");
     var history = sessions.slice(0, -1).slice(-10);
@@ -699,6 +915,32 @@
 
   function elsv(el) { return el ? el.value : ""; }
 
+  function askAiOnce(prompt, provider, model, key, signal) {
+    return fetch("/api/ai-ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: prompt, provider: provider, model: model, key: key }),
+      signal: signal
+    }).then(function (res) {
+      return res.text().then(function (bodyText) {
+        var data = null;
+        try { data = JSON.parse(bodyText); } catch (e) {}
+        if (!res.ok || (data && data.ok === false)) {
+          var errMsg = (data && (data.reason || data.error || data.message)) || bodyText || ("Request failed with status " + res.status);
+          if (typeof errMsg !== "string") errMsg = JSON.stringify(errMsg);
+          var err = new Error(errMsg);
+          err.status = res.status;
+          throw err;
+        }
+        var answer = data && (data.text || data.answer || data.reply || data.output);
+        if (!answer) {
+          throw new Error((data && (data.reason || data.error)) || "The provider returned an empty answer. Check the model name and try again.");
+        }
+        return String(answer).trim();
+      });
+    });
+  }
+
   function sendToApi(text) {
     var s = activeSession();
     if (!s) return;
@@ -722,38 +964,51 @@
     updateSendState();
     appendTyping();
 
-    var prompt = buildPrompt(text, s.messages);
-    fetch("/api/ai-ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: prompt, provider: provider, model: model, key: key }),
-      signal: state.controller.signal
-    })
-      .then(function (res) {
-        return res.text().then(function (bodyText) {
-          var data = null;
-          try { data = JSON.parse(bodyText); } catch (e) {}
-          if (!res.ok || (data && data.ok === false)) {
-            var errMsg = (data && (data.reason || data.error || data.message)) || bodyText || ("Request failed with status " + res.status);
-            if (typeof errMsg !== "string") errMsg = JSON.stringify(errMsg);
-            var err = new Error(errMsg);
-            err.status = res.status;
-            throw err;
+    var working = s.messages.slice();
+    var currentText = text;
+    var finalAnswer = null;
+    var aborted = false;
+
+    (async function () {
+      try {
+        var steps = 0;
+        while (steps < 4) {
+          if (state.controller.signal.aborted) { aborted = true; break; }
+          removeTyping();
+          appendTyping();
+          var prompt = buildPrompt(currentText, working);
+          var answer = await askAiOnce(prompt, provider, model, key, state.controller.signal);
+          var toolCall = parseToolCall(answer);
+          if (!toolCall) {
+            finalAnswer = cleanReply(answer);
+            break;
           }
-          var answer = data && (data.text || data.answer || data.reply || data.output);
-          if (!answer) {
-            throw new Error((data && (data.reason || data.error)) || "The provider returned an empty answer. Check the model name and try again.");
+          steps += 1;
+          working.push({ role: "assistant", content: answer.trim() });
+          showStatus(TOOL_STATUS[toolCall.tool] || "Checking your data...");
+          var result;
+          try {
+            result = await runIntegrationTool(toolCall.tool, toolCall.args);
+          } catch (e) {
+            result = { error: (e && e.message) ? e.message : "Tool failed." };
           }
-          return cleanReply(String(answer).trim());
-        });
-      })
-      .then(function (answer) {
+          removeStatus();
+          var resultText = "Tool result for " + toolCall.tool + ": " + JSON.stringify(result).slice(0, 4000);
+          working.push({ role: "user", content: resultText });
+          currentText = "Use the tool result above and answer the user's original question in a short friendly chat message. If the tool returned an error or missing connection, say so plainly and give short connect steps.";
+        }
+        if (aborted) throw { name: "AbortError" };
         removeTyping();
+        removeStatus();
         state.busy = false;
         state.controller = null;
         var cur = activeSession();
         if (cur) {
-          cur.messages.push({ role: "assistant", content: answer });
+          if (finalAnswer) {
+            cur.messages.push({ role: "assistant", content: finalAnswer });
+          } else {
+            cur.messages.push({ role: "assistant", content: "I could not finish checking that. Please try again.", error: true });
+          }
           cur.updated = Date.now();
           saveSessions();
         }
@@ -761,25 +1016,26 @@
         renderMessages();
         updateSendState();
         els.input.focus();
-      })
-      .catch(function (err) {
+      } catch (err) {
         removeTyping();
+        removeStatus();
         state.busy = false;
         state.controller = null;
-        var cur = activeSession();
-        if (!cur) { updateSendState(); return; }
+        var cur2 = activeSession();
+        if (!cur2) { updateSendState(); return; }
         if (err && err.name === "AbortError") {
-          cur.messages.push({ role: "assistant", content: "Reply stopped.", stopped: true });
+          cur2.messages.push({ role: "assistant", content: "Reply stopped.", stopped: true });
         } else {
           var real = (err && err.message) ? err.message : "Request failed. Check your connection and key.";
-          cur.messages.push({ role: "assistant", content: real, error: true });
+          cur2.messages.push({ role: "assistant", content: real, error: true });
         }
-        cur.updated = Date.now();
+        cur2.updated = Date.now();
         saveSessions();
         renderChatLists();
         renderMessages();
         updateSendState();
-      });
+      }
+    })();
   }
 
   function stopReply() {
