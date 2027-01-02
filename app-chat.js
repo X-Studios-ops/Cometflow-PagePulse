@@ -385,7 +385,8 @@
           verified_sites: verified
         };
       }
-      return fetchJson("/api/sc-analytics?user_id=" + encodeURIComponent(uid) + "&site=" + encodeURIComponent(picked.siteUrl));
+      var gscLimit = Math.min(50, Math.max(1, parseInt(args.limit, 10) || 20));
+      return fetchJson("/api/sc-analytics?user_id=" + encodeURIComponent(uid) + "&site=" + encodeURIComponent(picked.siteUrl) + "&limit=" + gscLimit);
     }
     if (name === "ga_properties") {
       return fetchJson("/api/ga-properties?user_id=" + encodeURIComponent(uid));
@@ -555,7 +556,9 @@
       return postJson("/api/links-check", { url: args.url || args.site });
     }
     if (name === "fetch_sitemap") {
-      return postJson("/api/agent-fetch", { action: "sitemap", url: args.url });
+      var smPayload = { action: "sitemap", url: args.url };
+      if (args.limit != null) smPayload.limit = Math.min(100, Math.max(1, parseInt(args.limit, 10) || 100));
+      return postJson("/api/agent-fetch", smPayload);
     }
     if (name === "read_markdown") {
       return postJson("/api/agent-fetch", { action: "markdown", url: args.url });
@@ -609,30 +612,52 @@
   }
 
   function compactToolData(data, limit) {
-    limit = limit || 6000;
+    limit = limit || 12000;
     var copy;
     try { copy = JSON.parse(JSON.stringify(data)); } catch (e) { copy = data; }
-    if (Array.isArray(copy) && copy.length > 4) {
-      var note = "... (" + (copy.length - 4) + " more items omitted)";
-      copy = copy.slice(0, 4).concat([note]);
+    if (!copy) return "";
+    function capFor(key) {
+      var k = String(key || "").toLowerCase();
+      if (k === "urls") return 100;
+      if (k === "topqueries" || k === "toppages" || k === "rows" || k === "links" || k === "sites" || k === "repos") return 50;
+      return 20;
     }
-    function trimArrays(o) {
+    function capArray(arr, cap) {
+      if (!Array.isArray(arr)) return arr;
+      if (arr.length <= cap) return arr;
+      var kept = arr.slice(0, cap);
+      kept.push("showing first " + cap + " of " + arr.length);
+      return kept;
+    }
+    function trimArrays(o, keyHint) {
       if (!o || typeof o !== "object") return;
-      if (Array.isArray(o)) { o.forEach(trimArrays); return; }
+      if (Array.isArray(o)) {
+        // keep top-level or hinted arrays whole up to cap
+        var cap = capFor(keyHint || "");
+        var kept = capArray(o, cap);
+        // trim objects inside the kept items
+        for (var i = 0; i < kept.length; i++) {
+          if (kept[i] && typeof kept[i] === "object" && typeof kept[i] !== "string") trimArrays(kept[i], "");
+        }
+        return kept;
+      }
       Object.keys(o).forEach(function (k) {
         var v = o[k];
-        if (Array.isArray(v) && v.length > 4) {
-          var kept = v.slice(0, 4);
-          kept.push("... (" + (v.length - 4) + " more items omitted)");
-          o[k] = kept;
+        if (Array.isArray(v)) {
+          o[k] = capArray(v, capFor(k));
+          // trim nested objects inside each item
+          for (var i = 0; i < o[k].length; i++) {
+            if (o[k][i] && typeof o[k][i] === "object" && typeof o[k][i] !== "string") trimArrays(o[k][i], "");
+          }
         } else {
-          trimArrays(v);
+          trimArrays(v, k);
         }
       });
+      return o;
     }
-    trimArrays(copy);
+    var trimmed = trimArrays(copy, "");
     var s = "";
-    try { s = JSON.stringify(copy); } catch (e) { s = String(copy); }
+    try { s = JSON.stringify(trimmed); } catch (e) { try { s = JSON.stringify(copy); } catch (e2) { s = String(copy); } }
     if (s.length > limit) s = s.slice(0, limit) + "... (shortened)";
     return s;
   }
@@ -691,7 +716,9 @@
     lines.push("Agent rules: use fetch_page for a site the user names. Read the sitemap before crawling many pages. Read at most 3 pages unless the user asks for more. Say plainly when a page could not be read. Never claim a fact that did not come from a page or an integration. For competitor compare, write a SHORT plain English report of 6 to 10 lines, no tables, no headings, no bold: what each site does better, what to fix first. Anything not confirmed must say could not confirm.");
     lines.push("If the user asks who their competitors are with no URLs, use the site page and sitemap, and plain search through a connected integration if one is connected. Otherwise say plainly that competitor links are needed to compare real data.");
     lines.push("You may call more than one action across steps to compare. After a tool result, answer in short friendly chat text, no tables, 2 to 4 plain numbers, one sentence on the difference. If error or not connected, say so and give short connect steps. Do not invent data.");
+    lines.push("When the user asks for a list (top queries, top pages, sitemap, sites, repos, locations), answer with the real items and their numbers, each on its own short line. If the list is long, show top 10 and say 'showing top 10 of N', and offer 'want the rest?'. Keep the short friendly messenger style: no tables, no headings, no bold.");
     lines.push("If a tool result says no site matched and lists verified sites, ask the user which one they mean. Do not call another tool with a guessed site. Report numbers only for the exact site or property that the user named and the tool confirmed.");
+
     var chipLines = SiteSageChatPlus.promptLines(userText);
     for (var ci = 0; ci < chipLines.length; ci++) lines.push(chipLines[ci]);
     lines.push("");
@@ -708,7 +735,7 @@
         else if (tr.args && tr.args.site) argNote = " site=" + tr.args.site;
         else if (tr.args && tr.args.target) argNote = " target=" + tr.args.target;
         lines.push("Real data from tool (tool: " + tr.tool + argNote + "):");
-        lines.push(compactToolData(tr.data, 6000));
+        lines.push(compactToolData(tr.data, 12000));
       });
     }
     lines.push("");
@@ -1092,6 +1119,10 @@
     typing.innerHTML = '<span class="msg-typing-label">Thinking</span><span class="msg-typing-dots"><span></span><span></span><span></span></span>';
     row.appendChild(avatar);
     row.appendChild(typing);
+    els.messages.appendChild(row);
+    state.typingEl = row;
+    scrollToBottom();
+  }
 
   function removeTyping() {
     if (state.typingEl && state.typingEl.parentNode) state.typingEl.parentNode.removeChild(state.typingEl);
