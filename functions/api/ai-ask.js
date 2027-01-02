@@ -47,7 +47,7 @@ const PROVIDERS = {
   },
   openrouter: {
     build: (key, prompt, model) => ({
-      url: "https://openrouter.ai/api/v1/chat/completions",
+      url: "https://api.openrouter.ai/api/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
       body: { model, max_tokens: 2048, messages: [{ role: "user", content: prompt }] },
     }),
@@ -98,17 +98,17 @@ export async function onRequest(context) {
   }
 
   const cl = request.headers.get("content-length");
-  if (cl && parseInt(cl, 10) > 65536) return json({ ok: false, reason: "Request too large." }, 413);
+  if (cl && parseInt(cl, 10) > 200000) return json({ ok: false, reason: "Request too large." }, 413);
   let rawBody;
   try { rawBody = await request.text(); } catch (e) { return json({ ok: false, reason: "Invalid request body." }, 400); }
-  if (rawBody.length > 65536) return json({ ok: false, reason: "Request too large." }, 413);
+  if (rawBody.length > 200000) return json({ ok: false, reason: "Request too large." }, 413);
   let body;
   try { body = rawBody ? JSON.parse(rawBody) : null; } catch (e) { return json({ ok: false, reason: "Invalid JSON body." }, 400); }
   let provider = String((body && body.provider) || "").toLowerCase().trim();
   if (ALIASES[provider]) provider = ALIASES[provider];
   const key = String((body && body.key) || "").trim();
   const model = String((body && body.model) || "").trim().slice(0, 120);
-  const prompt = String((body && body.prompt) || "").trim().slice(0, 8000);
+  const prompt = String((body && body.prompt) || "").trim().slice(0, 30000);
   if (!PROVIDERS[provider]) return json({ ok: false, reason: "Unknown provider." }, 400);
   if (!key) return json({ ok: false, reason: "No key provided." }, 400);
   if (!model) return json({ ok: false, reason: "No model name provided." }, 400);
