@@ -76,6 +76,20 @@ function sameHost(a, b) {
   } catch (e) { return false; }
 }
 
+const BOT_BLOCKING_HOSTS = new Set(["linkedin.com", "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com"]);
+function isBotBlockingHost(host) {
+  const h = String(host || "").toLowerCase().replace(/^www\./, "");
+  if (BOT_BLOCKING_HOSTS.has(h)) return true;
+  for (const d of BOT_BLOCKING_HOSTS) { if (h.endsWith("." + d)) return true; }
+  return false;
+}
+function isBotBlockPage(text) {
+  const t = String(text || "").toLowerCase();
+  if (!t) return false;
+  const signals = ["captcha", "unusual traffic", "automated", "robot", "blocked", "access denied", "verify you are human", "security check", "challenge", "enable javascript"];
+  return signals.some((s) => t.includes(s));
+}
+
 function collectLinks(html, pageUrl) {
   const internal = [];
   const external = [];
@@ -129,6 +143,7 @@ async function checkLink(item, foundOn, deadline) {
     redirects: 0,
     finalUrl: href,
     reason: "",
+    couldNotConfirm: false,
   };
 
   if (Date.now() > deadline) {
@@ -146,6 +161,8 @@ async function checkLink(item, foundOn, deadline) {
   let tooMany = false;
   let blocked = false;
   let rateLimited = false;
+  let unconfirmed = false;
+  let bodyText = "";
   let current = href;
   let redirects = 0;
 
@@ -190,11 +207,39 @@ async function checkLink(item, foundOn, deadline) {
           res = null;
         }
         clearTimeout(t2);
-        if (res) { try { await res.arrayBuffer(); } catch (e) {} }
+        if (res) {
+          if (isBotBlockingHost(u.hostname)) { try { bodyText = await res.clone().text(); } catch (e) { bodyText = ""; } }
+          try { await res.arrayBuffer(); } catch (e) {}
+        }
       } else if (res) {
+        if (isBotBlockingHost(u.hostname)) { try { bodyText = await res.clone().text(); } catch (e) { bodyText = ""; } }
         try { await res.arrayBuffer(); } catch (e) {}
       }
 
+      if (timedOut) break;
+      if (!res) { result.status = 0; break; }
+
+      if (res && !timedOut && (res.status === 403 || res.status === 429 || res.status === 503)) {
+        const c3 = new AbortController();
+        const t3 = setTimeout(() => c3.abort(), LINK_TIMEOUT_MS);
+        try {
+          const r2 = await fetch(current, {
+            method: "GET",
+            signal: c3.signal,
+            redirect: "manual",
+            headers: { "User-Agent": "SiteSageLinks/1.0 (+https://cometflow-sitesage.pages.dev)", "Accept": "*/*" },
+          });
+          clearTimeout(t3);
+          if (r2) {
+            if (isBotBlockingHost(u.hostname)) { try { bodyText = await r2.clone().text(); } catch (e) { bodyText = bodyText || ""; } }
+            try { await r2.arrayBuffer(); } catch (e) {}
+            res = r2;
+          }
+        } catch (e) {
+          clearTimeout(t3);
+          if (e && e.name === "AbortError") timedOut = true;
+        }
+      }
       if (timedOut) break;
       if (!res) { result.status = 0; break; }
 
@@ -215,6 +260,10 @@ async function checkLink(item, foundOn, deadline) {
         continue;
       }
 
+      if (res.status === 999) unconfirmed = true;
+      else if ((res.status === 401 || res.status === 403) && isBotBlockingHost(u.hostname)) unconfirmed = true;
+      else if (isBotBlockingHost(u.hostname) && !res.ok && isBotBlockPage(bodyText)) unconfirmed = true;
+
       result.status = res.status;
       result.finalUrl = current;
       result.ok = res.ok;
@@ -226,7 +275,9 @@ async function checkLink(item, foundOn, deadline) {
   }
 
   result.redirects = redirects;
-  if (blocked) result.reason = "blocked";
+  result.couldNotConfirm = !!unconfirmed;
+  if (unconfirmed) result.reason = "could not confirm";
+  else if (blocked) result.reason = "blocked";
   else if (timedOut) result.reason = "timed out";
   else if (tooMany) result.reason = "too many redirects";
   else if (rateLimited) result.reason = "rate limited";
@@ -322,6 +373,7 @@ export async function onRequest(context) {
           redirects: 0,
           finalUrl: toCheck[idx].href,
           reason: "not checked",
+          couldNotConfirm: false,
         };
         results[idx] = r;
         continue;
@@ -345,13 +397,15 @@ export async function onRequest(context) {
         redirects: 0,
         finalUrl: toCheck[k].href,
         reason: "not checked",
+        couldNotConfirm: false,
       };
     }
   }
 
   const checked = results.filter((r) => r.reason !== "not checked").length;
   const working = results.filter((r) => r.ok).length;
-  const brokenList = results.filter((r) => !r.ok && r.reason !== "not checked");
+  const couldNotConfirmList = results.filter((r) => r.couldNotConfirm);
+  const brokenList = results.filter((r) => !r.ok && r.reason !== "not checked" && !r.couldNotConfirm);
   const broken = brokenList.length;
   const notChecked = toCheck.length - checked;
 
@@ -382,6 +436,7 @@ export async function onRequest(context) {
     broken: broken,
     notChecked: notChecked,
     links: results,
+    couldNotConfirm: couldNotConfirmList,
     byImpact: byImpact,
     firstFix: firstFix,
     error: null,
