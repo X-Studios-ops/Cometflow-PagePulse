@@ -412,3 +412,14 @@
   .int-tile-icon { width: 44px; height: 44px; border-radius: 12px; }
   .int-tile-name { font-size: 15px; }
 }
+
+/* Pass F9: Telegram, Trello, Asana and ClickUp accent classes. */
+.int-tile--telegram { --tile-color: #2aabee; --tile-glow: rgba(42, 171, 238, 0.32); }
+.int-tile--trello { --tile-color: #0079bf; --tile-glow: rgba(0, 121, 191, 0.32); }
+.int-tile--asana { --tile-color: #f06a6a; --tile-glow: rgba(240, 106, 106, 0.32); }
+.int-tile--clickup { --tile-color: #7b68ee; --tile-glow: rgba(123, 104, 238, 0.32); }
+
+.tk-hero--telegram { --tk-color: #2aabee; }
+.tk-hero--trello { --tk-color: #0079bf; }
+.tk-hero--asana { --tk-color: #f06a6a; }
+.tk-hero--clickup { --tk-color: #7b68ee; }
