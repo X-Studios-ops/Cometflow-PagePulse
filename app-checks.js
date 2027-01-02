@@ -23,7 +23,6 @@ function buildSiteChecks(data) {
   if (!data) return null;
   const groups = [];
 
-  // Response & redirects -> Performance
   const respRows = [];
   const resp = data.response || {};
   const respKnown = !!(data && data.response);
@@ -37,7 +36,6 @@ function buildSiteChecks(data) {
   respRows.push(checkRow("Redirect loop", redKnown && red.loop != null ? (red.loop ? "Detected" : "None") : "Not checked", redKnown && red.loop != null ? !red.loop : null, "", { category: "performance", weight: 2, id: "redirect-loop" }));
   groups.push({ title: "Response & redirects", rows: respRows });
 
-  // HTTPS / SSL -> Best Practices
   const httpsRows = [];
   const h = data.https || {};
   const httpsKnown = !!(data && data.https);
@@ -47,7 +45,6 @@ function buildSiteChecks(data) {
   httpsRows.push(checkRow("Certificate valid", "Not checked", null, certReason, { na: true, id: "cert-valid" }));
   groups.push({ title: "HTTPS / SSL", rows: httpsRows });
 
-  // Mobile -> Performance
   const m = data.mobile || {};
   const mobileKnown = !!(data && data.mobile);
   const mobileRows = [];
@@ -59,7 +56,6 @@ function buildSiteChecks(data) {
   }
   groups.push({ title: "Mobile", rows: mobileRows });
 
-  // On-page SEO -> SEO
   const s = data.seo || {};
   const seoKnown = !!(data && data.seo);
   const seoRows = [];
@@ -95,7 +91,6 @@ function buildSiteChecks(data) {
   seoRows.push(checkRow("Noindex", noindex == null ? "Not checked" : (noindex ? "Yes (noindex)" : "No"), noindex == null ? null : !noindex, noindexExtra, { category: "seo", weight: 3, id: "noindex" }));
   groups.push({ title: "On-page SEO", rows: seoRows });
 
-  // Images -> Performance
   const im = data.images || {};
   const imgKnown = !!(data && data.images) && im.missingAlt != null;
   const imgRows = [];
@@ -104,7 +99,6 @@ function buildSiteChecks(data) {
   imgRows.push(checkRow("Missing alt text", !imgKnown ? "Not checked" : (missingAlt === 0 ? "None missing" : missingAlt + " of " + (im.total || 0)), imgKnown ? missingAlt === 0 : null, imgKnown ? (im.total || 0) + " images checked" : "Images were not measured.", { category: "performance", weight: 4, id: "images-alt" }));
   groups.push({ title: "Images", rows: imgRows });
 
-  // Security headers -> Best Practices
   const headers = data.securityHeaders || {};
   const headersKnown = !!(data && data.securityHeaders);
   const secRows = [];
@@ -122,7 +116,6 @@ function buildSiteChecks(data) {
   });
   groups.push({ title: "Security headers", rows: secRows });
 
-  // Caching & compression -> Performance
   const c = data.caching || {};
   const cachingKnown = !!(data && data.caching);
   const cacheRows = [];
@@ -130,7 +123,6 @@ function buildSiteChecks(data) {
   cacheRows.push(checkRow("Content-Encoding", cachingKnown ? (c.contentEncoding ? "Present" : "Missing") : "Not checked", cachingKnown ? !!c.contentEncoding : null, c.contentEncoding || "", { category: "performance", weight: 3, id: "content-encoding" }));
   groups.push({ title: "Caching & compression", rows: cacheRows });
 
-  // Site files -> SEO
   const fileRows = [];
   const sm = data.sitemap || {};
   const smKnown = !!(data && data.sitemap);
@@ -148,7 +140,6 @@ function buildSiteChecks(data) {
   }
   groups.push({ title: "Site files", rows: fileRows });
 
-  // Open Graph -> SEO
   const og = data.openGraph || {};
   const ogKnown = !!(data && data.openGraph);
   const ogRows = [];
@@ -157,7 +148,6 @@ function buildSiteChecks(data) {
   ogRows.push(checkRow("Open Graph image", ogKnown ? (og.image ? "Present" : "Missing") : "Not checked", ogKnown ? !!og.image : null, og.image || "", { category: "seo", weight: 2, id: "og-image" }));
   groups.push({ title: "Open Graph", rows: ogRows });
 
-  // Structured data -> SEO
   const sd = data.structuredData || {};
   const sdRows = [];
   const sdKnown = !!(data && data.structuredData) && sd.count != null;
@@ -174,7 +164,6 @@ function buildSiteChecks(data) {
   }
   groups.push({ title: "Structured data", rows: sdRows });
 
-  // Tech signals (informational, not scored)
   const ts = data.techSignals || {};
   const tsRows = [];
   tsRows.push(infoRow("Server", ts.server || "Not sent", ""));
@@ -185,7 +174,6 @@ function buildSiteChecks(data) {
   tsRows.push(checkRow("HTTP protocol", "Not checked", null, ts.protocolNote || "HTTP protocol version is not exposed by the response.", { na: true, id: "http-protocol" }));
   groups.push({ title: "Tech signals", rows: tsRows });
 
-  // HSTS quality -> Best Practices
   const hq = data.hstsQuality || {};
   const hqKnown = !!(data && data.hstsQuality);
   const hstsRows = [];
@@ -206,7 +194,6 @@ function buildSiteChecks(data) {
   }
   groups.push({ title: "HSTS quality", rows: hstsRows });
 
-  // Cookie safety -> Best Practices
   const ck = data.cookies || {};
   const ckKnown = !!(data && data.cookies) && ck.total != null;
   const ckRows = [];
@@ -215,7 +202,6 @@ function buildSiteChecks(data) {
   ckRows.push(checkRow("Unsafe cookies", ckKnown ? (unsafe.length ? unsafe.length + " unsafe" : "None") : "Not checked", ckKnown ? unsafe.length === 0 : null, unsafe.map((x) => x.name + " (Secure=" + x.secure + ", SameSite=" + x.sameSite + ")").join(", "), { category: "best-practices", weight: 2, id: "cookies" }));
   groups.push({ title: "Cookie safety", rows: ckRows });
 
-  // Canonical & trailing slash -> SEO
   const cc = data.canonicalConsistency || {};
   const ccKnown = !!(data && data.canonicalConsistency);
   const ccRows = [];
@@ -227,7 +213,6 @@ function buildSiteChecks(data) {
   }
   groups.push({ title: "Canonical & trailing slash", rows: ccRows });
 
-  // Language -> Accessibility
   const lv = data.langValidity || {};
   const lvKnown = !!(data && data.langValidity);
   const langRows = [];
@@ -238,7 +223,6 @@ function buildSiteChecks(data) {
   }
   groups.push({ title: "Language", rows: langRows });
 
-  // Duplicate tags -> SEO
   const dup = s.duplicates || {};
   const dupKnown = !!(data && data.seo && s.duplicates);
   const dupRows = [];
@@ -255,7 +239,6 @@ function buildSiteChecks(data) {
   });
   groups.push({ title: "Duplicate tags", rows: dupRows });
 
-  // HTTPS certificate -> not checked unless the runtime exposes it
   const cert = data.certificate || {};
   const certRows = [];
   if (cert.checked) {
@@ -271,7 +254,6 @@ function buildSiteChecks(data) {
   }
   groups.push({ title: "HTTPS certificate", rows: certRows });
 
-  // Mixed content -> Best Practices
   const mc = data.mixedContent;
   if (mc) {
     const mcRows = [];
@@ -281,17 +263,33 @@ function buildSiteChecks(data) {
     groups.push({ title: "Mixed content", rows: mcRows });
   }
 
-  // Broken links -> SEO
   const brokenRows = [];
-  const totalLinks = data.totalLinks != null ? data.totalLinks : null;
-  const checkedLinks = data.checkedLinks != null ? data.checkedLinks : null;
-  const brokenCount = (data.brokenLinks || []).length;
-  if (totalLinks === 0) {
-    brokenRows.push(checkRow("Broken links", "None", true, "No links on the page.", { category: "seo", weight: 3, id: "broken-links" }));
-  } else if (totalLinks == null || checkedLinks === 0) {
-    brokenRows.push(checkRow("Broken links", "Not checked", null, totalLinks == null ? "Link check was not run." : "No links could be checked (request limit).", { na: true, id: "broken-links" }));
+  const lc = (data && data.linksCheck) ? data.linksCheck : null;
+  if (lc) {
+    if (lc.ok === false) {
+      brokenRows.push(checkRow("Broken links", "Not checked", null, "Broken links: could not check this site right now.", { na: true, id: "broken-links" }));
+    } else {
+      const checkedL = Number(lc.checked) || 0;
+      const brokenL = Number(lc.broken) || 0;
+      const hasInternalBroken = (lc.byImpact && Array.isArray(lc.byImpact.high) && lc.byImpact.high.length > 0);
+      const w = hasInternalBroken ? 4 : (brokenL > 0 ? 2 : 3);
+      if (checkedL === 0) {
+        brokenRows.push(checkRow("Broken links", "Not checked", null, "No links could be checked.", { na: true, id: "broken-links" }));
+      } else {
+        brokenRows.push(checkRow("Broken links", brokenL === 0 ? "None" : brokenL + " broken", brokenL === 0, "Checked " + checkedL + " of " + (lc.links ? lc.links.length : checkedL) + " links" + (lc.firstFix ? " · " + lc.firstFix : ""), { category: "seo", weight: w, id: "broken-links" }));
+      }
+    }
   } else {
-    brokenRows.push(checkRow("Broken links", brokenCount === 0 ? "None" : brokenCount + " broken", brokenCount === 0, "Checked " + checkedLinks + " of " + totalLinks + " links", { category: "seo", weight: 3, id: "broken-links" }));
+    const totalLinks = data.totalLinks != null ? data.totalLinks : null;
+    const checkedLinks = data.checkedLinks != null ? data.checkedLinks : null;
+    const brokenCount = (data.brokenLinks || []).length;
+    if (totalLinks === 0) {
+      brokenRows.push(checkRow("Broken links", "None", true, "No links on the page.", { category: "seo", weight: 3, id: "broken-links" }));
+    } else if (totalLinks == null || checkedLinks === 0) {
+      brokenRows.push(checkRow("Broken links", "Not checked", null, totalLinks == null ? "Link check was not run." : "No links could be checked (request limit).", { na: true, id: "broken-links" }));
+    } else {
+      brokenRows.push(checkRow("Broken links", brokenCount === 0 ? "None" : brokenCount + " broken", brokenCount === 0, "Checked " + checkedLinks + " of " + totalLinks + " links", { category: "seo", weight: 3, id: "broken-links" }));
+    }
   }
   groups.push({ title: "Broken links", rows: brokenRows });
 
