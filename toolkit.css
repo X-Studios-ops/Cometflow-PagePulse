@@ -423,3 +423,12 @@
 .tk-hero--trello { --tk-color: #0079bf; }
 .tk-hero--asana { --tk-color: #f06a6a; }
 .tk-hero--clickup { --tk-color: #7b68ee; }
+
+/* Broken links block */
+.broken-links { display: flex; flex-direction: column; gap: 8px; }
+.broken-links-summary .site-check { align-items: flex-start; }
+.broken-links-firstfix { margin: 6px 0 2px; font-size: 0.95rem; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere; }
+.broken-link-url { word-break: break-all; overflow-wrap: anywhere; font-size: 0.82rem; opacity: 0.85; }
+.broken-links .site-check-group { margin-top: 6px; }
+.broken-links .site-check { flex-wrap: wrap; }
+.broken-links .site-check .extra { max-width: 100%; }
