@@ -62,16 +62,41 @@
       <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
 
       <div class="chat-composer-wrap">
+        <div id="chatPicker" class="chat-picker chat-hidden" role="listbox" aria-label="SiteSage integrations"></div>
         <form id="chatForm" class="chat-composer" novalidate>
-          <label for="chatInput" class="sr-only">Message</label>
-          <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Ask about your site, score or fixes…" aria-label="Message"></textarea>
+          <div id="chatAttachMenu" class="chat-attach-menu chat-hidden" role="menu" aria-label="Attach">
+            <button type="button" class="chat-attach-item" data-attach="image" role="menuitem">
+              <span class="chat-attach-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.4"/><path d="M4.5 17l4.5-4.2 3.2 2.8 2.6-2.2 4.7 4"/></svg></span>
+              <span>Image</span>
+            </button>
+            <button type="button" class="chat-attach-item" data-attach="file" role="menuitem">
+              <span class="chat-attach-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h4"/></svg></span>
+              <span>File (txt, md, csv, json, html, log)</span>
+            </button>
+          </div>
+          <input type="file" id="chatImageInput" class="chat-file-input" accept="image/*" tabindex="-1" aria-hidden="true" />
+          <input type="file" id="chatFileInput" class="chat-file-input" accept=".txt,.md,.csv,.json,.html,.log,text/plain,text/markdown,text/csv,application/json,text/html" tabindex="-1" aria-hidden="true" />
+          <button type="button" id="chatPlusBtn" class="chat-icon-btn chat-plus-btn" aria-label="Add image or file" aria-haspopup="menu" aria-expanded="false">+</button>
+          <div class="chat-input-col">
+            <div id="chatChips" class="chat-chips chat-hidden" aria-label="Attachments and integrations"></div>
+            <label for="chatInput" class="sr-only">Message</label>
+            <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Ask about your site, or type * for integrations…" aria-label="Message"></textarea>
+          </div>
           <button type="submit" id="chatSendBtn" class="chat-send-btn" disabled>Send</button>
           <button type="button" id="chatStopBtn" class="chat-stop-btn chat-hidden" aria-label="Stop reply">Stop</button>
         </form>
+        <p id="chatNotice" class="chat-notice chat-hidden" role="status"></p>
         <p class="chat-note">Answers are only as good as the API key and model you add. Check important details yourself.</p>
       </div>
     </section>
   </main>
+
+  <footer class="site-footer chat-footer">
+    <div class="container chat-footer-inner">
+      <p class="footer-links"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a><a href="https://www.linkedin.com/in/pratyush-ranjan-roul-004a68411?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener">LinkedIn</a><a href="mailto:cometflowspaceofficial@gmail.com">Contact</a></p>
+      <p class="credit">X Studios Ops by Pratyush Ranjan Roul</p>
+    </div>
+  </footer>
 
   <div id="drawerBackdrop" class="chat-backdrop"></div>
 

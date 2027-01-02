@@ -58,6 +58,35 @@ const PROVIDERS = {
 // The page uses "moonshot" for Kimi. Accept "kimi" too, and the same for other aliases.
 const ALIASES = { kimi: "moonshot", llama: "meta", chatgpt: "openai", claude: "anthropic" };
 
+// Parse one data URL into base64 image data. Returns null if it is not a supported image.
+function parseImage(value) {
+  const m = String(value || "").match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!m) return null;
+  let mime = m[1].toLowerCase();
+  if (mime === "image/jpg") mime = "image/jpeg";
+  return { mime, data: m[2].replace(/\s+/g, "") };
+}
+
+// Add image parts to the provider request body when the user attached images.
+function applyImages(provider, body, prompt, images) {
+  if (!images.length) return;
+  if (provider === "gemini") {
+    const parts = [{ text: prompt }];
+    images.forEach((img) => parts.push({ inlineData: { mimeType: img.mime, data: img.data } }));
+    body.contents = [{ parts }];
+    return;
+  }
+  if (provider === "anthropic") {
+    const content = [{ type: "text", text: prompt }];
+    images.forEach((img) => content.push({ type: "image", source: { type: "base64", media_type: img.mime, data: img.data } }));
+    body.messages = [{ role: "user", content }];
+    return;
+  }
+  const blocks = [{ type: "text", text: prompt }];
+  images.forEach((img) => blocks.push({ type: "image_url", image_url: { url: "data:" + img.mime + ";base64," + img.data } }));
+  body.messages = [{ role: "user", content: blocks }];
+}
+
 function json(obj, status) {
   return new Response(JSON.stringify(obj), {
     status: status || 200,
@@ -98,10 +127,10 @@ export async function onRequest(context) {
   }
 
   const cl = request.headers.get("content-length");
-  if (cl && parseInt(cl, 10) > 200000) return json({ ok: false, reason: "Request too large." }, 413);
+  if (cl && parseInt(cl, 10) > 2500000) return json({ ok: false, reason: "Request too large." }, 413);
   let rawBody;
   try { rawBody = await request.text(); } catch (e) { return json({ ok: false, reason: "Invalid request body." }, 400); }
-  if (rawBody.length > 200000) return json({ ok: false, reason: "Request too large." }, 413);
+  if (rawBody.length > 2500000) return json({ ok: false, reason: "Request too large." }, 413);
   let body;
   try { body = rawBody ? JSON.parse(rawBody) : null; } catch (e) { return json({ ok: false, reason: "Invalid JSON body." }, 400); }
   let provider = String((body && body.provider) || "").toLowerCase().trim();
@@ -115,6 +144,14 @@ export async function onRequest(context) {
   if (!prompt) return json({ ok: false, reason: "No prompt provided." }, 400);
 
   const spec = PROVIDERS[provider].build(key, prompt, model);
+  const images = [];
+  const rawImages = Array.isArray(body && body.images) ? body.images.slice(0, 4) : [];
+  rawImages.forEach((item) => {
+    if (images.length >= 3) return;
+    const img = parseImage(item);
+    if (img && img.data.length <= 1400000) images.push(img);
+  });
+  applyImages(provider, spec.body, prompt, images);
   const RETRY_STATUSES = [502, 503, 504, 529];
   const MAX_RETRIES = 2;
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
