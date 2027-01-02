@@ -64,3 +64,18 @@ function showToast(msg) {
   ];
   grid.insertAdjacentHTML("beforeend", tiles.join(""));
 })();
+
+/* Pass F16: add group-2 communication app tiles to /integrations. */
+(function injectCommsTiles2() {
+  const grid = document.querySelector(".int-grid");
+  if (!grid) return;
+  if (grid.querySelector('a[href="todoist.html"]')) return;
+  const tiles = [
+    '<a class="int-tile int-tile--todoist" href="todoist.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="20" height="20" rx="4" /><path d="M11 16l3 3 7-7" /></svg></span><span class="int-tile-body"><span class="int-tile-name">Todoist</span><span class="int-tile-desc">Todoist tasks and projects. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>',
+    '<a class="int-tile int-tile--airtable" href="airtable.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6l10 4-10 4L6 10z" /><path d="M6 14l10 4 10-4" /><path d="M6 18v4l10 4 10-4v-4" /></svg></span><span class="int-tile-body"><span class="int-tile-name">Airtable</span><span class="int-tile-desc">Airtable bases and records. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>',
+    '<a class="int-tile int-tile--monday" href="monday.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="4" height="16" rx="1" /><rect x="14" y="12" width="4" height="12" rx="1" /><rect x="22" y="6" width="4" height="18" rx="1" /></svg></span><span class="int-tile-body"><span class="int-tile-name">Monday</span><span class="int-tile-desc">Monday boards and items. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>',
+    '<a class="int-tile int-tile--zapier" href="zapier.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4L8 18h7l-1 10 10-14h-7l1-10z" /></svg></span><span class="int-tile-body"><span class="int-tile-name">Zapier</span><span class="int-tile-desc">Zapier zaps and task runs. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>',
+    '<a class="int-tile int-tile--make" href="make.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="3" /><circle cx="22" cy="10" r="3" /><circle cx="16" cy="22" r="3" /><path d="M12.5 12l2 6M19.5 12l-2 6M13 10h6" /></svg></span><span class="int-tile-body"><span class="int-tile-name">Make</span><span class="int-tile-desc">Make scenarios and runs. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>'
+  ];
+  grid.insertAdjacentHTML("beforeend", tiles.join(""));
+})();
