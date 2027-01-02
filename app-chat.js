@@ -268,6 +268,39 @@
 
   function lsGet(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
 
+  /* Strict matching: never fall back to the first item in a list. */
+  function normHost(value) {
+    var s = String(value || "").trim().toLowerCase();
+    if (!s) return "";
+    s = s.replace(/^sc-domain:\s*/, "");
+    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+    s = s.split(/[\/?#]/)[0];
+    s = s.replace(/:\d+$/, "");
+    s = s.replace(/^www\./, "");
+    s = s.replace(/\.$/, "");
+    return s;
+  }
+
+  function pickUnique(list, scoreFn) {
+    var best = null, bestScore = 0, tied = false;
+    (list || []).forEach(function (item) {
+      var sc = scoreFn(item);
+      if (sc > bestScore) { best = item; bestScore = sc; tied = false; }
+      else if (sc > 0 && sc === bestScore) tied = true;
+    });
+    return (best && !tied) ? best : null;
+  }
+
+  function scoreSite(requested, siteUrl) {
+    var r = String(requested || "").trim().toLowerCase();
+    var u = String(siteUrl || "").trim().toLowerCase();
+    if (!r || !u) return 0;
+    if (r === u) return 3;
+    if (r.replace(/\/+$/, "") === u.replace(/\/+$/, "")) return 2;
+    var rh = normHost(r), uh = normHost(u);
+    return (rh && rh === uh) ? 1 : 0;
+  }
+
   async function runIntegrationTool(name, args) {
     args = args || {};
     var uid = getComposioUserId();
@@ -275,37 +308,77 @@
       return fetchJson("/api/sc-sites?user_id=" + encodeURIComponent(uid));
     }
     if (name === "gsc_search_data") {
-      var site = args.site;
-      if (!site) {
-        var sites = await fetchJson("/api/sc-sites?user_id=" + encodeURIComponent(uid));
-        if (!sites.sites || !sites.sites.length) throw new Error("Google Search Console is not connected or has no sites. Connect it first at /integrations.");
-        site = sites.sites[0].siteUrl;
+      var sites = await fetchJson("/api/sc-sites?user_id=" + encodeURIComponent(uid));
+      var siteList = (sites && sites.sites) || [];
+      if (!siteList.length) throw new Error("Google Search Console is not connected or has no verified sites. Connect it first at /integrations.");
+      var verified = siteList.map(function (s) { return { siteUrl: s.siteUrl, permissionLevel: s.permissionLevel || "" }; });
+      var siteArg = args.site ? String(args.site).trim() : "";
+      var picked = siteArg ? pickUnique(siteList, function (s) { return scoreSite(siteArg, s.siteUrl); }) : null;
+      if (!picked) {
+        return {
+          error: siteArg
+            ? "No verified Google Search Console site matches \"" + siteArg + "\". Ask the user which verified site they mean. Do not use data from a different site."
+            : "No site was given. Ask the user which verified Google Search Console site they mean. Do not guess.",
+          verified_sites: verified
+        };
       }
-      return fetchJson("/api/sc-analytics?user_id=" + encodeURIComponent(uid) + "&site=" + encodeURIComponent(site));
+      return fetchJson("/api/sc-analytics?user_id=" + encodeURIComponent(uid) + "&site=" + encodeURIComponent(picked.siteUrl));
     }
     if (name === "ga_properties") {
       return fetchJson("/api/ga-properties?user_id=" + encodeURIComponent(uid));
     }
     if (name === "ga_report") {
-      var property = args.property;
-      if (!property) {
-        var props = await fetchJson("/api/ga-properties?user_id=" + encodeURIComponent(uid));
-        if (!props.properties || !props.properties.length) throw new Error("Google Analytics is not connected or has no properties. Connect it first at /integrations.");
-        property = props.properties[0].name;
+      var props = await fetchJson("/api/ga-properties?user_id=" + encodeURIComponent(uid));
+      var propList = (props && props.properties) || [];
+      if (!propList.length) throw new Error("Google Analytics is not connected or has no properties. Connect it first at /integrations.");
+      var gaList = propList.map(function (p) { return { name: p.name, displayName: p.displayName || p.name, account: p.account || "" }; });
+      var propArg = args.property ? String(args.property).trim() : "";
+      var reqProp = propArg.toLowerCase().replace(/\/+$/, "");
+      var pickedProp = propArg ? pickUnique(propList, function (p) {
+        var nm = String(p.name || "").toLowerCase();
+        var dn = String(p.displayName || "").toLowerCase();
+        var ac = String(p.account || "").toLowerCase();
+        if (nm === reqProp) return 3;
+        if (nm && nm.split("/").pop() === reqProp) return 2;
+        if (dn && dn === reqProp) return 2;
+        if (ac && ac === reqProp) return 1;
+        return 0;
+      }) : null;
+      if (!pickedProp) {
+        return {
+          error: propArg
+            ? "No Google Analytics 4 property matches \"" + propArg + "\". Ask the user which property they mean. Do not use data from a different property."
+            : "No property was given. Ask the user which Google Analytics 4 property they mean. Do not guess.",
+          ga4_properties: gaList
+        };
       }
-      return fetchJson("/api/ga-report?user_id=" + encodeURIComponent(uid) + "&property=" + encodeURIComponent(property));
+      return fetchJson("/api/ga-report?user_id=" + encodeURIComponent(uid) + "&property=" + encodeURIComponent(pickedProp.name));
     }
     if (name === "github_repos") {
       return fetchJson("/api/gh-repos?user_id=" + encodeURIComponent(uid));
     }
     if (name === "github_repo") {
-      var repo = args.repo;
-      if (!repo) {
-        var repos = await fetchJson("/api/gh-repos?user_id=" + encodeURIComponent(uid));
-        if (!repos.repos || !repos.repos.length) throw new Error("GitHub is not connected or has no repositories. Connect it first at /integrations.");
-        repo = repos.repos[0].full_name;
+      var repos = await fetchJson("/api/gh-repos?user_id=" + encodeURIComponent(uid));
+      var repoList = (repos && repos.repos) || [];
+      if (!repoList.length) throw new Error("GitHub is not connected or has no repositories. Connect it first at /integrations.");
+      var ghList = repoList.map(function (r) { return { full_name: r.full_name }; });
+      var repoArg = args.repo ? String(args.repo).trim() : "";
+      var reqRepo = repoArg.toLowerCase().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
+      var pickedRepo = repoArg ? pickUnique(repoList, function (r) {
+        var full = String(r.full_name || "").toLowerCase();
+        if (full === reqRepo) return 3;
+        if (full.split("/").pop() === reqRepo) return 1;
+        return 0;
+      }) : null;
+      if (!pickedRepo) {
+        return {
+          error: repoArg
+            ? "No GitHub repository the token can see matches \"" + repoArg + "\". Ask the user which repository they mean. Do not use a different repository."
+            : "No repository was given. Ask the user which GitHub repository they mean. Do not guess.",
+          repos: ghList
+        };
       }
-      return fetchJson("/api/gh-inspect?user_id=" + encodeURIComponent(uid) + "&repo=" + encodeURIComponent(repo));
+      return fetchJson("/api/gh-inspect?user_id=" + encodeURIComponent(uid) + "&repo=" + encodeURIComponent(pickedRepo.full_name));
     }
     if (name === "bing_sites") {
       var bkey = lsGet("pp_bing_api_key");
@@ -315,13 +388,20 @@
     if (name === "bing_index") {
       var bkey2 = lsGet("pp_bing_api_key");
       if (!bkey2) throw new Error("Bing Webmaster Tools is not connected. Save your Bing API key on the Bing page at /integrations.");
-      var bsite = args.site;
-      if (!bsite) {
-        var bsites = await fetchJson("/api/bing-sites", { "X-Bing-Api-Key": bkey2 });
-        if (!bsites.sites || !bsites.sites.length) throw new Error("No sites found in Bing Webmaster Tools.");
-        bsite = bsites.sites[0].url;
+      var bsites = await fetchJson("/api/bing-sites", { "X-Bing-Api-Key": bkey2 });
+      var bList = (bsites && bsites.sites) || [];
+      if (!bList.length) throw new Error("No sites found in Bing Webmaster Tools.");
+      var bArg = args.site ? String(args.site).trim() : "";
+      var pickedBing = bArg ? pickUnique(bList, function (s) { return scoreSite(bArg, s.url); }) : null;
+      if (!pickedBing) {
+        return {
+          error: bArg
+            ? "No verified Bing Webmaster Tools site matches \"" + bArg + "\". Ask the user which verified site they mean. Do not use data from a different site."
+            : "No site was given. Ask the user which verified Bing Webmaster Tools site they mean. Do not guess.",
+          bing_sites: bList.map(function (s) { return { url: s.url }; })
+        };
       }
-      return fetchJson("/api/bing-index?site=" + encodeURIComponent(bsite), { "X-Bing-Api-Key": bkey2 });
+      return fetchJson("/api/bing-index?site=" + encodeURIComponent(pickedBing.url), { "X-Bing-Api-Key": bkey2 });
     }
     if (name === "cloudflare_zones") {
       var cft = lsGet("pp_cloudflare_token");
@@ -331,13 +411,27 @@
     if (name === "cloudflare_zone") {
       var cft2 = lsGet("pp_cloudflare_token");
       if (!cft2) throw new Error("Cloudflare is not connected. Save your Cloudflare token on the Cloudflare page at /integrations.");
-      var zid = args.zone_id || args.id;
-      if (!zid) {
-        var zones = await fetchJson("/api/cf-zones", { "X-CF-Token": cft2 });
-        if (!zones.zones || !zones.zones.length) throw new Error("No zones found in Cloudflare.");
-        zid = zones.zones[0].id;
+      var zones = await fetchJson("/api/cf-zones", { "X-CF-Token": cft2 });
+      var zList = (zones && zones.zones) || [];
+      if (!zList.length) throw new Error("No zones found in Cloudflare.");
+      var zArg = args.zone_id || args.id || args.zone || args.name || "";
+      zArg = zArg ? String(zArg).trim() : "";
+      var pickedZone = zArg ? pickUnique(zList, function (z) {
+        if (z.id === zArg) return 3;
+        if (String(z.name || "").toLowerCase() === zArg.toLowerCase()) return 3;
+        var zh = normHost(zArg);
+        if (zh && zh === normHost(z.name)) return 2;
+        return 0;
+      }) : null;
+      if (!pickedZone) {
+        return {
+          error: zArg
+            ? "No Cloudflare zone matches \"" + zArg + "\". Ask the user which zone they mean."
+            : "No zone was given. Ask the user which Cloudflare zone they mean.",
+          zones: zList.map(function (z) { return { id: z.id, name: z.name }; })
+        };
       }
-      return fetchJson("/api/cf-zone?zone_id=" + encodeURIComponent(zid), { "X-CF-Token": cft2 });
+      return fetchJson("/api/cf-zone?zone_id=" + encodeURIComponent(pickedZone.id), { "X-CF-Token": cft2 });
     }
     if (name === "vercel_projects") {
       var vt = lsGet("pp_vercel_token");
@@ -347,13 +441,25 @@
     if (name === "vercel_project") {
       var vt2 = lsGet("pp_vercel_token");
       if (!vt2) throw new Error("Vercel is not connected. Save your Vercel token on the Vercel page at /integrations.");
-      var vid = args.id;
-      if (!vid) {
-        var vprojects = await fetchJson("/api/vercel-projects", { "X-Vercel-Token": vt2 });
-        if (!vprojects.projects || !vprojects.projects.length) throw new Error("No projects found in Vercel.");
-        vid = vprojects.projects[0].id;
+      var vprojects = await fetchJson("/api/vercel-projects", { "X-Vercel-Token": vt2 });
+      var vpList = (vprojects && vprojects.projects) || [];
+      if (!vpList.length) throw new Error("No projects found in Vercel.");
+      var vArg = args.id || args.name || args.project || "";
+      vArg = vArg ? String(vArg).trim() : "";
+      var pickedVp = vArg ? pickUnique(vpList, function (p) {
+        if (p.id === vArg) return 3;
+        if (String(p.name || "").toLowerCase() === vArg.toLowerCase()) return 3;
+        return 0;
+      }) : null;
+      if (!pickedVp) {
+        return {
+          error: vArg
+            ? "No Vercel project matches \"" + vArg + "\". Ask the user which project they mean."
+            : "No project was given. Ask the user which Vercel project they mean.",
+          projects: vpList.map(function (p) { return { id: p.id, name: p.name }; })
+        };
       }
-      return fetchJson("/api/vercel-project?id=" + encodeURIComponent(vid), { "X-Vercel-Token": vt2 });
+      return fetchJson("/api/vercel-project?id=" + encodeURIComponent(pickedVp.id), { "X-Vercel-Token": vt2 });
     }
     if (name === "netlify_sites") {
       var nt = lsGet("pp_netlify_token");
@@ -475,6 +581,7 @@
     lines.push("Never use markdown tables. Never use headings. Never use bold stars (**). Never use long nested lists.");
     lines.push("Use bullet lists only when the user asks for steps, and then keep them to three or four short lines.");
     lines.push("Ask a short follow-up question when it helps.");
+    lines.push("Site matching rule: if the user names a site, match it to the correct verified property or site from that integration's list before you call a tool. If you cannot match it with confidence, ask the user which site they mean. Never use another property's data, and never guess or pick the first item in a list.");
     lines.push("Answer only from real check data in this browser session. If no check has run yet, say so plainly. Do not invent scores, data, or features. Every number about the user's site must come from the check context below.");
     if (ctx && ctx.siteUrl) {
       lines.push("");
@@ -517,6 +624,7 @@
     lines.push("Actions:");
     lines.push("gsc_sites: verified sites. gsc_search_data(site): clicks, impressions, position, top queries/pages, 28d. ga_properties: GA4 properties. ga_report(property): users, sessions, views, top pages/referrers, 28d. github_repos: repos. github_repo(repo): health. bing_sites: sites. bing_index(site): indexed, crawled, errors. cloudflare_zones: zones. cloudflare_zone(zone_id): status, plan, NS. vercel_projects: projects. vercel_project(id): framework, deploy. netlify_sites: state, last publish. wordpress_info(site): name, posts, REST health. brightlocal_locations: locations. localfalcon_account: info, credits.");
     lines.push("You may call more than one action across steps to compare. After a tool result, answer in short friendly chat text, no tables, 2 to 4 plain numbers, one sentence on the difference. If error or not connected, say so and give short connect steps. Do not invent data.");
+    lines.push("If a tool result says no site matched and lists verified sites, ask the user which one they mean. Do not call another tool with a guessed site. Report numbers only for the exact site or property that the user named and the tool confirmed.");
     lines.push("");
     var history = (sessions || []).slice(-4);
     history.forEach(function (m) {
