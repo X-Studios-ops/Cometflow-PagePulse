@@ -258,7 +258,8 @@ async function fetchTextSafe(rawUrl) {
   return { url: page.url, text: page.html, status: page.status };
 }
 
-async function doSitemap(rawUrl) {
+async function doSitemap(rawUrl, limit) {
+  limit = Math.min(200, Math.max(1, parseInt(limit, 10) || 200));
   const u = validateUrl(rawUrl);
   if (!u) return err("sitemap", rawUrl, "That URL is not allowed. Use a public http or https URL.", "fetch");
   const allowed = await isPublicHost(u.hostname);
@@ -311,7 +312,7 @@ async function doSitemap(rawUrl) {
     fromRobots: tried,
     wasIndex: isIndex,
     childSitemap: childUrl,
-    urls: urls.slice(0, MAX_SITEMAP_URLS),
+    urls: urls.slice(0, limit),
     count: urls.length,
   });
 }
@@ -466,7 +467,7 @@ export async function onRequest(context) {
   try {
     if (action === "page") return json(await doPage(url));
     if (action === "markdown") return json(await doMarkdown(url));
-    if (action === "sitemap") return json(await doSitemap(url));
+    if (action === "sitemap") return json(await doSitemap(url, body && body.limit));
     if (action === "browser") return json(await doBrowser(url, env));
     if (action === "compare") return json(await doCompare(body || {}));
     return json(err(action, url, "Unknown action. Use page, sitemap, markdown, browser or compare.", "none"), 400);
