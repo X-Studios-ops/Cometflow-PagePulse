@@ -135,7 +135,6 @@ function renderPsi(data, url, siteData) {
   if (typeof renderHowToFix === "function") renderHowToFix();
 }
 
-// Draw a full report from a result object. Used for live checks and saved scans.
 function renderReportUI(result) {
   if (!result) return;
   const url = result.url || "";
@@ -214,6 +213,7 @@ function renderReportUI(result) {
     renderFetchableResult({ none: true });
   }
   if (typeof saveCheckContext === "function") saveCheckContext(result);
+  if (typeof renderBrokenLinks === "function") renderBrokenLinks(result.linksCheck || (siteData && siteData.linksCheck) || null, url);
   renderDevicePreviews(result);
   results.classList.remove("hidden");
   if (miniScore) miniScore.textContent = score.overall != null ? String(score.overall) : "—";
@@ -272,6 +272,12 @@ form.addEventListener("submit", async (e) => {
     .then((d) => { siteData = d; })
     .catch((err) => { siteErr = err; });
 
+  let linksCheck = null;
+  let linksErr = null;
+  const linksPromise = runLinksCheck(url)
+    .then((d) => { linksCheck = d; })
+    .catch((err) => { linksErr = err; });
+
   let mentionsData = null;
   let mentionsErr = null;
   const mentionsPromise = sitePromise.then(() => {
@@ -287,7 +293,7 @@ form.addEventListener("submit", async (e) => {
     setProgress(progressVal, "Checking…");
   }, 400);
 
-  await Promise.all([mobilePromise, desktopPromise, sitePromise, mentionsPromise]);
+  await Promise.all([mobilePromise, desktopPromise, sitePromise, mentionsPromise, linksPromise]);
   clearInterval(ticker);
   setProgress(100, "Done");
 
@@ -296,6 +302,11 @@ form.addEventListener("submit", async (e) => {
   const source = (psiData && psiData.source) || "";
   const sourceScope = (psiData && psiData.scope) || "";
   const psiBusy = !!(psiErr && /busy/i.test(psiErr.message || ""));
+  if (siteData && linksCheck) siteData.linksCheck = linksCheck;
+  if (siteData && linksErr) siteData.linksCheck = { ok: false, error: linksErr.message || "Links check failed." };
+  if (!siteData && linksCheck) {
+    // keep links result available even if site check failed
+  }
   const score = computeScore(psiData || null, siteData || null);
 
   const errors = [];
@@ -316,6 +327,7 @@ form.addEventListener("submit", async (e) => {
     psiMobile: psiMobile,
     psiDesktop: psiDesktop,
     siteData: siteData,
+    linksCheck: linksCheck || (linksErr ? { ok: false, error: linksErr.message || "Links check failed." } : null),
     url: url,
     strategy: strategy,
     score: score,
@@ -517,10 +529,6 @@ function updateMiniHeader() {
 }
 window.addEventListener("scroll", updateMiniHeader, { passive: true });
 
-// "Copy share preview" not needed; keep social card as is.
-/* ============================================================
-   Fetchable pages check
-   ============================================================ */
 const fetchableEl = $("#fetchableCount");
 function renderFetchableResult(payload) {
   if (!fetchableEl) return;
@@ -570,9 +578,6 @@ async function fetchFetchable(url) {
   if (lastResult && lastResult.url === url) renderFetchableResult(payload);
 }
 
-/* ============================================================
-   Save a short check summary for the AI chat page
-   ============================================================ */
 function saveCheckContext(result) {
   if (!result) return;
   try {
@@ -599,10 +604,6 @@ function saveCheckContext(result) {
   } catch (e) {}
 }
 
-
-/* ============================================================
-   Pass 7 polish: toast, example chips, sidebar actions
-   ============================================================ */
 function showToast(msg) {
   const t = document.getElementById("toast");
   if (!t) return;
