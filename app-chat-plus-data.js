@@ -2,6 +2,8 @@
 (function () {
   "use strict";
 
+  function lsGet(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+
   /* ---------- Integrations picker data ---------- */
   var INTEGRATIONS = [
     {
@@ -136,7 +138,7 @@
     wordpress: '<circle cx="12" cy="12" r="9"/><path d="M7.5 9l2.3 7 2.2-5 2.3 5 2.2-7"/>',
     brightlocal: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>',
     localfalcon: '<path d="M5 19L12 7l7 12z"/><circle cx="12" cy="14" r="2"/>',
-    slack: '<path d="M9 5a1 1 0 1 0 0-2 1 0 1 0 0 2zM15 5a1 1 0 1 0 0-2 1 0 1 0 0 2zM5 9a1 1 0 1 0-2 0 1 1 0 0 0 2 0zM5 15a1 1 0 1 0-2 0 1 1 0 0 0 2 0z"/><path d="M9 8h4v2H9zM14 9v4h-2V9zM9 14h4v2H9zM7 9v4h2V9z"/>',
+    slack: '<path d="M9 5a1 1 0 1 0 0-2 1 1 0 1 0 0 2zM15 5a1 1 0 1 0 0-2 1 1 0 1 0 0 2zM5 9a1 1 0 1 0-2 0 1 1 0 0 0 2 0zM5 15a1 1 0 1 0-2 0 1 1 0 0 0 2 0z"/><path d="M9 8h4v2H9zM14 9v4h-2V9zM9 14h4v2H9zM7 9v4h2V9z"/>',
     discord: '<path d="M7 8c1.5-1.3 3.2-2 5-2s3.5.7 5 2"/><path d="M7 8l-1.5 8c1.5 1.3 3.2 2 5 2s3.5-.7 5-2L17 8"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/>',
     alerts: '<path d="M12 3l7 4v5c0 4-2.8 6.8-7 8-4.2-1.2-7-4-7-8V7z"/><path d="M9 12l2 2 4-4"/>',
     telegram: '<path d="M21 4L3 11l6 2 2 6 4-4 5 4z"/><path d="M9 13l12-9"/>',
