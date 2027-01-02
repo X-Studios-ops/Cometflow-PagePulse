@@ -248,6 +248,12 @@
   }
 
   var TOOL_STATUS = {
+    fetch_page: "Reading page...",
+    fetch_sitemap: "Reading sitemap...",
+    read_markdown: "Reading page...",
+    render_page: "Rendering page...",
+    compare_sites: "Comparing competitor pages...",
+    compare: "Comparing competitor pages...",
     gsc_sites: "Checking your Google Search Console sites...",
     gsc_search_data: "Checking your Google Search Console data...",
     ga_properties: "Checking your Google Analytics properties...",
@@ -268,6 +274,22 @@
 
   function fetchJson(url, headers) {
     return fetch(url, { headers: headers || {} }).then(function (res) {
+      return res.text().then(function (bodyText) {
+        var data = null;
+        try { data = JSON.parse(bodyText); } catch (e) {}
+        if (!res.ok) {
+          var msg = (data && (data.error || data.message || data.reason)) || bodyText || ("Request failed (" + res.status + ")");
+          if (typeof msg !== "string") msg = JSON.stringify(msg);
+          throw new Error(msg);
+        }
+        if (!data) throw new Error("Empty response from server.");
+        return data;
+      });
+    });
+  }
+
+  function postJson(url, body, headers) {
+    return fetch(url, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, headers || {}), body: JSON.stringify(body || {}) }).then(function (res) {
       return res.text().then(function (bodyText) {
         var data = null;
         try { data = JSON.parse(bodyText); } catch (e) {}
@@ -315,6 +337,28 @@
     if (r.replace(/\/+$/, "") === u.replace(/\/+$/, "")) return 2;
     var rh = normHost(r), uh = normHost(u);
     return (rh && rh === uh) ? 1 : 0;
+  }
+
+  function stepLabel(tool, args) {
+    args = args || {};
+    if (tool === "fetch_page") return "Reading page " + (args.url || "");
+    if (tool === "fetch_sitemap") return "Reading sitemap" + (args.url ? " for " + args.url : "");
+    if (tool === "read_markdown") return "Reading page (markdown) " + (args.url || "");
+    if (tool === "render_page") return "Rendering page " + (args.url || "");
+    if (tool === "compare_sites" || tool === "compare") {
+      var n = Array.isArray(args.competitors) ? args.competitors.length : 0;
+      return "Comparing " + (n ? n : 0) + " competitor pages";
+    }
+    return TOOL_STATUS[tool] || "Checking your data...";
+  }
+  function stepWhat(tool, args) {
+    args = args || {};
+    if (tool === "fetch_page") return "page " + (args.url || "");
+    if (tool === "fetch_sitemap") return "sitemap" + (args.url ? " for " + args.url : "");
+    if (tool === "read_markdown") return "page " + (args.url || "");
+    if (tool === "render_page") return "rendered page " + (args.url || "");
+    if (tool === "compare_sites" || tool === "compare") return "competitor comparison";
+    return (TOOL_STATUS[tool] || tool).replace(/Checking your /, "").replace(/\.\.\./, "");
   }
 
   async function runIntegrationTool(name, args) {
@@ -501,6 +545,21 @@
       if (!lf) throw new Error("Local Falcon is not connected. Save your Local Falcon API key on the Local Falcon page at /integrations.");
       return fetchJson("/api/localfalcon-account", { "X-Localfalcon-Api-Key": lf });
     }
+    if (name === "fetch_page") {
+      return postJson("/api/agent-fetch", { action: "page", url: args.url });
+    }
+    if (name === "fetch_sitemap") {
+      return postJson("/api/agent-fetch", { action: "sitemap", url: args.url });
+    }
+    if (name === "read_markdown") {
+      return postJson("/api/agent-fetch", { action: "markdown", url: args.url });
+    }
+    if (name === "render_page") {
+      return postJson("/api/agent-fetch", { action: "browser", url: args.url });
+    }
+    if (name === "compare_sites" || name === "compare") {
+      return postJson("/api/agent-fetch", { action: "compare", target: args.target || args.url || args.site, competitors: Array.isArray(args.competitors) ? args.competitors : (args.competitor ? [args.competitor] : []) });
+    }
     throw new Error("Unknown action: " + name);
   }
 
@@ -622,6 +681,9 @@
     lines.push("When the user wants real data from a connected integration, call one action. Reply with one JSON line only, like {\"tool\":\"bing_index\",\"args\":{\"site\":\"example.com\"}}.");
     lines.push("Actions:");
     lines.push("gsc_sites: verified sites. gsc_search_data(site): clicks, impressions, position, top queries/pages, 28d. ga_properties: GA4 properties. ga_report(property): users, sessions, views, top pages/referrers, 28d. github_repos: repos. github_repo(repo): health. bing_sites: sites. bing_index(site): indexed, crawled, errors. cloudflare_zones: zones. cloudflare_zone(zone_id): status, plan, NS. vercel_projects: projects. vercel_project(id): framework, deploy. netlify_sites: state, last publish. wordpress_info(site): name, posts, REST health. brightlocal_locations: locations. localfalcon_account: info, credits.");
+    lines.push("Page tools (key-less, free): fetch_page(url): read a public page and return title, meta, headings, word count, links, JSON-LD, text. fetch_sitemap(url): read robots.txt and the sitemap, return up to 200 URLs. read_markdown(url): read a page through Jina Reader, fallback to plain text. render_page(url): render a page with a browser when Cloudflare env is set, else explain it is not available. compare_sites(target, competitors): compare a site with up to 3 competitor URLs.");
+    lines.push("Agent rules: use fetch_page for a site the user names. Read the sitemap before crawling many pages. Read at most 3 pages unless the user asks for more. Say plainly when a page could not be read. Never claim a fact that did not come from a page or an integration. For competitor compare, write a SHORT plain English report of 6 to 10 lines, no tables, no headings, no bold: what each site does better, what to fix first. Anything not confirmed must say could not confirm.");
+    lines.push("If the user asks who their competitors are with no URLs, use the site page and sitemap, and plain search through a connected integration if one is connected. Otherwise say plainly that competitor links are needed to compare real data.");
     lines.push("You may call more than one action across steps to compare. After a tool result, answer in short friendly chat text, no tables, 2 to 4 plain numbers, one sentence on the difference. If error or not connected, say so and give short connect steps. Do not invent data.");
     lines.push("If a tool result says no site matched and lists verified sites, ask the user which one they mean. Do not call another tool with a guessed site. Report numbers only for the exact site or property that the user named and the tool confirmed.");
     var chipLines = SiteSageChatPlus.promptLines(userText);
@@ -635,7 +697,11 @@
     if (Array.isArray(toolResults) && toolResults.length) {
       toolResults.forEach(function (tr) {
         lines.push("");
-        lines.push("Real data from the user's connected integration (tool: " + tr.tool + "):");
+        var argNote = "";
+        if (tr.args && tr.args.url) argNote = " url=" + tr.args.url;
+        else if (tr.args && tr.args.site) argNote = " site=" + tr.args.site;
+        else if (tr.args && tr.args.target) argNote = " target=" + tr.args.target;
+        lines.push("Real data from tool (tool: " + tr.tool + argNote + "):");
         lines.push(compactToolData(tr.data, 6000));
       });
     }
@@ -698,8 +764,10 @@
       els.model.value = getModel(state.provider);
       els.model.placeholder = state.provider === "openrouter" ? "e.g. openai/gpt-4o-mini" : "Enter model name";
     }
-    if (els.key) els.key.value = "";
-    if (els.key) els.key.placeholder = getKey(state.provider) ? "Saved key: " + maskKey(getKey(state.provider)) + " (paste a new key to replace)" : "Paste your API key";
+    if (els.key) {
+      els.key.value = "";
+      els.key.placeholder = getKey(state.provider) ? "Saved key: " + maskKey(getKey(state.provider)) + " (paste a new key to replace)" : "Paste your API key";
+    }
     renderKeyState();
     renderProviderLine();
   }
@@ -1130,6 +1198,7 @@
     state.busy = true;
     state.controller = new AbortController();
     updateSendState();
+    SiteSageChatPlus.clearSteps();
     appendTyping();
 
     var working = s.messages.slice();
@@ -1137,11 +1206,13 @@
     var toolResults = [];
     var finalAnswer = null;
     var aborted = false;
+    var browserCalls = 0;
 
     (async function () {
       try {
         var steps = 0;
-        while (steps < 4) {
+        var hitLimit = false;
+        while (steps < 6) {
           if (state.controller.signal.aborted) { aborted = true; break; }
           removeTyping();
           appendTyping();
@@ -1153,22 +1224,59 @@
             break;
           }
           steps += 1;
-          var stepChip = SiteSageChatPlus.stepStart(TOOL_STATUS[toolCall.tool] || "Checking your data...");
+          var label = stepLabel(toolCall.tool, toolCall.args);
+          var stepChip = SiteSageChatPlus.stepStart(label);
           var result;
           var stepOk = true;
-          try {
-            result = await runIntegrationTool(toolCall.tool, toolCall.args);
-            if (result && result.error) stepOk = false;
-          } catch (e) {
-            result = { error: (e && e.message) ? e.message : "Tool failed." };
-            stepOk = false;
+          var failReason = "";
+          if (toolCall.tool === "render_page") {
+            if (browserCalls >= 3) {
+              result = { ok: false, error: "Browser rendering is limited to 3 calls per message. Use plain fetch or markdown instead." };
+              stepOk = false;
+              failReason = result.error;
+            } else {
+              browserCalls += 1;
+            }
+          }
+          if (!result) {
+            try {
+              result = await runIntegrationTool(toolCall.tool, toolCall.args);
+              if (result && (result.error || result.ok === false)) {
+                stepOk = false;
+                failReason = String(result.error || result.reason || "unknown reason").replace(/\s+/g, " ").trim().slice(0, 120);
+              }
+            } catch (e) {
+              failReason = String((e && e.message) ? e.message : "request failed").replace(/\s+/g, " ").trim().slice(0, 120);
+              result = { ok: false, error: failReason };
+              stepOk = false;
+            }
+          }
+          if (!stepOk && stepChip) {
+            var shortReason = failReason || "request failed";
+            var lbl = stepChip.querySelector(".chat-step-text");
+            if (lbl) lbl.textContent = "Could not read " + stepWhat(toolCall.tool, toolCall.args) + " (" + shortReason + ")";
           }
           SiteSageChatPlus.stepEnd(stepChip, stepOk);
-          toolResults.push({ tool: toolCall.tool, data: result });
+          toolResults.push({ tool: toolCall.tool, args: toolCall.args || {}, data: result });
+          if (steps >= 6) { hitLimit = true; break; }
+        }
+        if (!aborted && !finalAnswer && (hitLimit || steps >= 6)) {
+          hitLimit = true;
+          try {
+            removeTyping();
+            appendTyping();
+            var limitPrompt = buildPrompt(originalQuestion, working, toolResults) + "\n\nSystem note: The tool limit (6 steps) was reached. Give the best answer you can from the data you already have. Do not ask to run another tool.";
+            var last = await askAiOnce(limitPrompt, provider, model, key, state.controller.signal, []);
+            finalAnswer = cleanReply(last);
+          } catch (e) {
+            finalAnswer = "I stopped after 6 steps. Ask me to go deeper on one part.";
+          }
+          if (finalAnswer && !/I stopped after 6 steps/i.test(finalAnswer)) {
+            finalAnswer = finalAnswer + "\nI stopped after 6 steps. Ask me to go deeper on one part.";
+          }
         }
         if (aborted) throw { name: "AbortError" };
         removeTyping();
-        SiteSageChatPlus.clearSteps();
         state.busy = false;
         state.controller = null;
         var cur = activeSession();
@@ -1187,7 +1295,6 @@
         els.input.focus();
       } catch (err) {
         removeTyping();
-        SiteSageChatPlus.clearSteps();
         state.busy = false;
         state.controller = null;
         var cur2 = activeSession();
