@@ -79,3 +79,18 @@ function showToast(msg) {
   ];
   grid.insertAdjacentHTML("beforeend", tiles.join(""));
 })();
+
+
+/* Pass F17: add group-3 communication app tiles to /integrations. */
+(function injectCommsTiles3() {
+  const grid = document.querySelector(".int-grid");
+  if (!grid) return;
+  if (grid.querySelector('a[href="n8n.html"]')) return;
+  const tiles = [
+    '<a class="int-tile int-tile--n8n" href="n8n.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="8" height="6" rx="2" /><rect x="20" y="21" width="8" height="6" rx="2" /><path d="M12 8h6v16h2" /></svg></span><span class="int-tile-body"><span class="int-tile-name">n8n</span><span class="int-tile-desc">n8n workflows and recent runs. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>',
+    '<a class="int-tile int-tile--ifttt" href="ifttt.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12a9 9 0 0 1 15-5" /><path d="M22 4v4h-4" /><path d="M25 20a9 9 0 0 1-15 5" /><path d="M10 28v-4h4" /></svg></span><span class="int-tile-body"><span class="int-tile-name">IFTTT</span><span class="int-tile-desc">IFTTT applets and activity. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>',
+    '<a class="int-tile int-tile--teams" href="teams.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="12" r="3.5" /><path d="M4 25a7 7 0 0 1 14 0" /><circle cx="22" cy="13" r="2.5" /><path d="M18 25a5 5 0 0 1 10 0" /></svg></span><span class="int-tile-body"><span class="int-tile-name">Teams</span><span class="int-tile-desc">Teams chats and channels. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>',
+    '<a class="int-tile int-tile--sheets" href="sheets.html"><span class="int-tile-icon" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h10l6 6v18H8z" /><path d="M18 4v6h6" /><path d="M12 15h8M12 19h8M12 23h8" /><path d="M16 15v8" /></svg></span><span class="int-tile-body"><span class="int-tile-name">Sheets</span><span class="int-tile-desc">Google Sheets spreadsheets. Coming soon. No key needed yet.</span></span><span class="int-tile-arrow" aria-hidden="true">→</span></a>'
+  ];
+  grid.insertAdjacentHTML("beforeend", tiles.join(""));
+})();
