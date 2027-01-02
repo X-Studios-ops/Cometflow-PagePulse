@@ -998,7 +998,7 @@ body.chat-page::before {
   font-weight: 500;
   line-height: 1.3;
 }
-.chat-step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(280px, 72vw); display: block; }
 .chat-step-dot {
   width: 17px;
   height: 17px;
