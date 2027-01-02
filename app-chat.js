@@ -74,7 +74,14 @@
     providerLine: document.getElementById("chatProviderLine"),
     contextChip: document.getElementById("checkContextChip"),
     toast: document.getElementById("toast"),
-    themeToggle: document.getElementById("themeToggle")
+    themeToggle: document.getElementById("themeToggle"),
+    plusBtn: document.getElementById("chatPlusBtn"),
+    attachMenu: document.getElementById("chatAttachMenu"),
+    imageInput: document.getElementById("chatImageInput"),
+    fileInput: document.getElementById("chatFileInput"),
+    chips: document.getElementById("chatChips"),
+    picker: document.getElementById("chatPicker"),
+    notice: document.getElementById("chatNotice")
   };
 
   const state = {
@@ -84,8 +91,17 @@
     busy: false,
     controller: null,
     typingEl: null,
-    toastTimer: null
+    toastTimer: null,
+    noticeTimer: null,
+    attachments: [],
+    intChips: [],
+    pickerOpen: false,
+    pickerIndex: -1,
+    pickerQuery: "",
+    pickerStart: -1,
+    pickerList: []
   };
+  var attSeq = 0;
 
   function storageGet(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
@@ -512,23 +528,6 @@
     return { tool: name, args: args };
   }
 
-  function showStatus(text) {
-    removeStatus();
-    var row = document.createElement("div");
-    row.id = "chatStatusRow";
-    row.className = "msg-row msg-row--ai";
-    var span = document.createElement("span");
-    span.className = "msg-status-text";
-    span.textContent = text;
-    row.appendChild(span);
-    if (els.messages) { els.messages.appendChild(row); scrollToBottom(); }
-  }
-  function removeStatus() {
-    var node = document.getElementById("chatStatusRow");
-    if (node && node.parentNode) node.parentNode.removeChild(node);
-  }
-
-
   function renderContextChip() {
     if (!els.contextChip) return;
     var ctx = readCheckContext();
@@ -616,8 +615,8 @@
       lines.push("No website check has run yet on this site. If the user asks about their score, failed checks, or site results, say plainly that no check has run yet and ask them to run a check on the home page first. Do not invent any scores or check results.");
     }
     lines.push("");
-    lines.push("Integrations: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress (login or token; real data); BrightLocal, Local Falcon (paid API key); Slack and Discord alerts (webhook); Email alerts (coming soon).");
-    lines.push("Real-data: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress, BrightLocal, Local Falcon. Alerts only: Slack, Discord. Coming soon: Email.");
+    lines.push("Integrations: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress (login or token; real data); BrightLocal, Local Falcon (paid API key); Slack and Discord alerts (webhook); Email alerts (coming soon); Telegram (bot token), Trello (API key and token), Asana (personal access token), ClickUp (personal API token) with real account data.");
+    lines.push("Real-data: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress, BrightLocal, Local Falcon, Telegram, Trello, Asana, ClickUp. Alerts only: Slack, Discord. Coming soon: Email.");
     lines.push("Facts if asked: each integration has its own page at /integrations; keys stay in the browser only, never on our server; some need paid accounts. Give short connect steps. Do not invent integrations.");
     lines.push("");
     lines.push("When the user wants real data from a connected integration, call one action. Reply with one JSON line only, like {\"tool\":\"bing_index\",\"args\":{\"site\":\"example.com\"}}.");
@@ -625,6 +624,8 @@
     lines.push("gsc_sites: verified sites. gsc_search_data(site): clicks, impressions, position, top queries/pages, 28d. ga_properties: GA4 properties. ga_report(property): users, sessions, views, top pages/referrers, 28d. github_repos: repos. github_repo(repo): health. bing_sites: sites. bing_index(site): indexed, crawled, errors. cloudflare_zones: zones. cloudflare_zone(zone_id): status, plan, NS. vercel_projects: projects. vercel_project(id): framework, deploy. netlify_sites: state, last publish. wordpress_info(site): name, posts, REST health. brightlocal_locations: locations. localfalcon_account: info, credits.");
     lines.push("You may call more than one action across steps to compare. After a tool result, answer in short friendly chat text, no tables, 2 to 4 plain numbers, one sentence on the difference. If error or not connected, say so and give short connect steps. Do not invent data.");
     lines.push("If a tool result says no site matched and lists verified sites, ask the user which one they mean. Do not call another tool with a guessed site. Report numbers only for the exact site or property that the user named and the tool confirmed.");
+    var chipLines = SiteSageChatPlus.promptLines(userText);
+    for (var ci = 0; ci < chipLines.length; ci++) lines.push(chipLines[ci]);
     lines.push("");
     var history = (sessions || []).slice(-4);
     history.forEach(function (m) {
@@ -882,6 +883,11 @@
   function scrollToBottom() {
     if (!els.messages) return;
     els.messages.scrollTop = els.messages.scrollHeight;
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () {
+        if (els.messages) els.messages.scrollTop = els.messages.scrollHeight;
+      });
+    }
   }
 
   function renderEmptyState() {
@@ -936,10 +942,18 @@
       if (m.role === "user") {
         var row = document.createElement("div");
         row.className = "msg-row msg-row--user";
+        var ucontent = document.createElement("div");
+        ucontent.className = "msg-content";
         var bubble = document.createElement("div");
         bubble.className = "msg-bubble msg-bubble--user";
         bubble.textContent = m.content;
-        row.appendChild(bubble);
+        ucontent.appendChild(bubble);
+        var uavatar = document.createElement("span");
+        uavatar.className = "msg-avatar msg-avatar--user";
+        uavatar.setAttribute("aria-hidden", "true");
+        uavatar.innerHTML = SiteSageChatPlus.userAvatarSvg;
+        row.appendChild(ucontent);
+        row.appendChild(uavatar);
         els.messages.appendChild(row);
         return;
       }
@@ -983,7 +997,7 @@
           s.messages.pop();
           saveSessions();
           renderMessages();
-          sendToApi(prevUser.content);
+          sendToApi(prevUser.content, []);
         });
         content.appendChild(retry);
       }
@@ -1003,7 +1017,7 @@
     var typing = document.createElement("div");
     typing.className = "msg-typing";
     typing.setAttribute("aria-label", "SiteSage AI is writing");
-    typing.innerHTML = "<span></span><span></span><span></span>";
+    typing.innerHTML = '<span class="msg-typing-label">Thinking</span><span class="msg-typing-dots"><span></span><span></span><span></span></span>';
     row.appendChild(avatar);
     row.appendChild(typing);
     els.messages.appendChild(row);
@@ -1024,14 +1038,16 @@
 
   function updateSendState() {
     if (!els.send || !els.input) return;
-    els.send.disabled = state.busy || !els.input.value.trim();
+    els.send.disabled = state.busy || (!els.input.value.trim() && !SiteSageChatPlus.hasContent());
     if (els.stop) els.stop.classList.toggle("chat-hidden", !state.busy);
     if (els.send) els.send.classList.toggle("chat-hidden", state.busy);
   }
 
   /* ---------- Sending ---------- */
   function submitMessage(text) {
-    var value = String(text || elsv(els.input)).trim();
+    var intent = SiteSageChatPlus.takeMessage(String(text || elsv(els.input)));
+    if (intent.error) return;
+    var value = intent.text;
     if (!value || state.busy) return;
     var s = activeSession();
     if (!s) { s = createSession(); }
@@ -1043,19 +1059,34 @@
     state.sessions.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
     saveSessions();
     els.input.value = "";
+    if (intent.commit) intent.commit();
     autoGrow();
     renderChatLists();
     renderMessages();
-    sendToApi(value);
+    updateSendState();
+    if (intent.images && intent.images.length) {
+      var queued = intent;
+      SiteSageChatPlus.prepareImages(intent.images).then(function (images) {
+        if (!images.length) {
+          SiteSageChatPlus.showNotice("This model cannot read images. Remove the image or choose a vision model.");
+          return;
+        }
+        sendToApi(queued.text, images);
+      });
+    } else {
+      sendToApi(value, []);
+    }
   }
 
   function elsv(el) { return el ? el.value : ""; }
 
-  function askAiOnce(prompt, provider, model, key, signal) {
+  function askAiOnce(prompt, provider, model, key, signal, images) {
+    var payload = { prompt: prompt, provider: provider, model: model, key: key };
+    if (images && images.length) payload.images = images;
     return fetch("/api/ai-ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: prompt, provider: provider, model: model, key: key }),
+      body: JSON.stringify(payload),
       signal: signal
     }).then(function (res) {
       return res.text().then(function (bodyText) {
@@ -1077,7 +1108,8 @@
     });
   }
 
-  function sendToApi(text) {
+  function sendToApi(text, images) {
+    images = images || [];
     var s = activeSession();
     if (!s) return;
     var provider = state.provider;
@@ -1114,26 +1146,29 @@
           removeTyping();
           appendTyping();
           var prompt = buildPrompt(originalQuestion, working, toolResults);
-          var answer = await askAiOnce(prompt, provider, model, key, state.controller.signal);
+          var answer = await askAiOnce(prompt, provider, model, key, state.controller.signal, steps === 0 ? images : []);
           var toolCall = parseToolCall(answer);
           if (!toolCall) {
             finalAnswer = cleanReply(answer);
             break;
           }
           steps += 1;
-          showStatus(TOOL_STATUS[toolCall.tool] || "Checking your data...");
+          var stepChip = SiteSageChatPlus.stepStart(TOOL_STATUS[toolCall.tool] || "Checking your data...");
           var result;
+          var stepOk = true;
           try {
             result = await runIntegrationTool(toolCall.tool, toolCall.args);
+            if (result && result.error) stepOk = false;
           } catch (e) {
             result = { error: (e && e.message) ? e.message : "Tool failed." };
+            stepOk = false;
           }
-          removeStatus();
+          SiteSageChatPlus.stepEnd(stepChip, stepOk);
           toolResults.push({ tool: toolCall.tool, data: result });
         }
         if (aborted) throw { name: "AbortError" };
         removeTyping();
-        removeStatus();
+        SiteSageChatPlus.clearSteps();
         state.busy = false;
         state.controller = null;
         var cur = activeSession();
@@ -1152,7 +1187,7 @@
         els.input.focus();
       } catch (err) {
         removeTyping();
-        removeStatus();
+        SiteSageChatPlus.clearSteps();
         state.busy = false;
         state.controller = null;
         var cur2 = activeSession();
@@ -1246,6 +1281,13 @@
       });
     }
     if (els.stop) els.stop.addEventListener("click", stopReply);
+    SiteSageChatPlus.bind({
+      els: els,
+      getModel: function () { return getModel(state.provider); },
+      refreshSend: updateSendState,
+      autoGrow: autoGrow,
+      scrollToBottom: scrollToBottom
+    });
   }
 
   if (document.readyState === "loading") {
