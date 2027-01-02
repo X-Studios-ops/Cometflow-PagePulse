@@ -249,6 +249,7 @@
 
   var TOOL_STATUS = {
     fetch_page: "Reading page...",
+    broken_links: "Checking broken links...",
     fetch_sitemap: "Reading sitemap...",
     read_markdown: "Reading page...",
     render_page: "Rendering page...",
@@ -342,6 +343,7 @@
   function stepLabel(tool, args) {
     args = args || {};
     if (tool === "fetch_page") return "Reading page " + (args.url || "");
+    if (tool === "broken_links") return "Checking broken links " + (args.url || args.site || "");
     if (tool === "fetch_sitemap") return "Reading sitemap" + (args.url ? " for " + args.url : "");
     if (tool === "read_markdown") return "Reading page (markdown) " + (args.url || "");
     if (tool === "render_page") return "Rendering page " + (args.url || "");
@@ -354,6 +356,7 @@
   function stepWhat(tool, args) {
     args = args || {};
     if (tool === "fetch_page") return "page " + (args.url || "");
+    if (tool === "broken_links") return "broken links";
     if (tool === "fetch_sitemap") return "sitemap" + (args.url ? " for " + args.url : "");
     if (tool === "read_markdown") return "page " + (args.url || "");
     if (tool === "render_page") return "rendered page " + (args.url || "");
@@ -548,6 +551,9 @@
     if (name === "fetch_page") {
       return postJson("/api/agent-fetch", { action: "page", url: args.url });
     }
+    if (name === "broken_links") {
+      return postJson("/api/links-check", { url: args.url || args.site });
+    }
     if (name === "fetch_sitemap") {
       return postJson("/api/agent-fetch", { action: "sitemap", url: args.url });
     }
@@ -681,7 +687,7 @@
     lines.push("When the user wants real data from a connected integration, call one action. Reply with one JSON line only, like {\"tool\":\"bing_index\",\"args\":{\"site\":\"example.com\"}}.");
     lines.push("Actions:");
     lines.push("gsc_sites: verified sites. gsc_search_data(site): clicks, impressions, position, top queries/pages, 28d. ga_properties: GA4 properties. ga_report(property): users, sessions, views, top pages/referrers, 28d. github_repos: repos. github_repo(repo): health. bing_sites: sites. bing_index(site): indexed, crawled, errors. cloudflare_zones: zones. cloudflare_zone(zone_id): status, plan, NS. vercel_projects: projects. vercel_project(id): framework, deploy. netlify_sites: state, last publish. wordpress_info(site): name, posts, REST health. brightlocal_locations: locations. localfalcon_account: info, credits.");
-    lines.push("Page tools (key-less, free): fetch_page(url): read a public page and return title, meta, headings, word count, links, JSON-LD, text. fetch_sitemap(url): read robots.txt and the sitemap, return up to 200 URLs. read_markdown(url): read a page through Jina Reader, fallback to plain text. render_page(url): render a page with a browser when Cloudflare env is set, else explain it is not available. compare_sites(target, competitors): compare a site with up to 3 competitor URLs.");
+    lines.push("Page tools (key-less, free): fetch_page(url): read a public page and return title, meta, headings, word count, links, JSON-LD, text. fetch_sitemap(url): read robots.txt and the sitemap, return up to 200 URLs. read_markdown(url): read a page through Jina Reader, fallback to plain text. render_page(url): render a page with a browser when Cloudflare env is set, else explain it is not available. compare_sites(target, competitors): compare a site with up to 3 competitor URLs. broken_links(url): check broken links on a page, returns checked/working/broken counts and first fix.");
     lines.push("Agent rules: use fetch_page for a site the user names. Read the sitemap before crawling many pages. Read at most 3 pages unless the user asks for more. Say plainly when a page could not be read. Never claim a fact that did not come from a page or an integration. For competitor compare, write a SHORT plain English report of 6 to 10 lines, no tables, no headings, no bold: what each site does better, what to fix first. Anything not confirmed must say could not confirm.");
     lines.push("If the user asks who their competitors are with no URLs, use the site page and sitemap, and plain search through a connected integration if one is connected. Otherwise say plainly that competitor links are needed to compare real data.");
     lines.push("You may call more than one action across steps to compare. After a tool result, answer in short friendly chat text, no tables, 2 to 4 plain numbers, one sentence on the difference. If error or not connected, say so and give short connect steps. Do not invent data.");
@@ -764,10 +770,8 @@
       els.model.value = getModel(state.provider);
       els.model.placeholder = state.provider === "openrouter" ? "e.g. openai/gpt-4o-mini" : "Enter model name";
     }
-    if (els.key) {
-      els.key.value = "";
-      els.key.placeholder = getKey(state.provider) ? "Saved key: " + maskKey(getKey(state.provider)) + " (paste a new key to replace)" : "Paste your API key";
-    }
+    if (els.key) els.key.value = "";
+    if (els.key) els.key.placeholder = getKey(state.provider) ? "Saved key: " + maskKey(getKey(state.provider)) + " (paste a new key to replace)" : "Paste your API key";
     renderKeyState();
     renderProviderLine();
   }
@@ -1088,10 +1092,6 @@
     typing.innerHTML = '<span class="msg-typing-label">Thinking</span><span class="msg-typing-dots"><span></span><span></span><span></span></span>';
     row.appendChild(avatar);
     row.appendChild(typing);
-    els.messages.appendChild(row);
-    state.typingEl = row;
-    scrollToBottom();
-  }
 
   function removeTyping() {
     if (state.typingEl && state.typingEl.parentNode) state.typingEl.parentNode.removeChild(state.typingEl);
