@@ -519,6 +519,9 @@
       });
     }
     if (els.input) {
+      if (window.matchMedia && window.matchMedia("(max-width: 480px)").matches) {
+        els.input.setAttribute("placeholder", "Ask, or type * for…");
+      }
       els.input.addEventListener("input", handlePickerInput, true);
       els.input.addEventListener("keydown", function (ev) {
         if (handlePickerKey(ev)) {
