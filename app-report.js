@@ -294,7 +294,7 @@ const FIX_INFO = {
   "structured-data": { why: "Structured data helps search engines understand the page.", steps: ["Add JSON-LD with schema.org types.", "Validate with Google's Rich Results Test.", "Fix any parse errors."] },
   "hsts-max-age": { why: "A short HSTS max-age leaves visitors unprotected.", steps: ["Set max-age to at least 15768000 (6 months).", "Add includeSubDomains if possible.", "Add preload when ready."] },
   "hsts-subdomains": { why: "Subdomains are not covered by HSTS.", steps: ["Add includeSubDomains to the HSTS header.", "Check all subdomains work over HTTPS.", "Re-run the check."] },
-  "hsts-preload": { why: "Preload puts your site in browsers' HSTS list.", steps: ["Add preload to the HSTS header.", "Submit to hstspreload.org.", "Keep HSTS for at least 1 year."] },
+  "hsts-preload": { why: "Preload puts your site in browsers' HSTS list.", steps: ["Submit to hstspreload.org.", "Keep HSTS for at least 1 year."] },
   "cookies": { why: "Unsafe cookies can leak data.", steps: ["Set Secure and SameSite on cookies.", "Use HttpOnly where possible.", "Re-run the check."] },
   "canonical-match": { why: "Canonical and final URL mismatch confuses search engines.", steps: ["Make the canonical match the final URL.", "Remove trailing slash differences.", "Re-run the check."] },
   "lang-valid": { why: "An invalid lang value confuses assistive tools.", steps: ["Use a valid language code like en or en-GB.", "Fix the lang attribute value.", "Re-run the check."] },
@@ -419,7 +419,7 @@ function renderBrokenLinks(data, url) {
   const notChecked = Number(data.notChecked) || 0;
   const summary = document.createElement("div");
   summary.className = "broken-links-summary";
-  summary.innerHTML = '<div class="site-check ' + (broken === 0 ? "ok" : "fail") + '"><span class="label">Links checked</span><span class="value">' + esc(String(checked)) + ' checked, ' + esc(String(broken)) + ' broken</span><span class="extra">' + esc(String(working)) + ' working' + (notChecked ? ', ' + esc(String(notChecked)) + ' not checked' : '') + '</span></div>';
+  summary.innerHTML = '<div class="site-check ' + (broken === 0 ? "ok" : "fail") + '"><span class="label">Links checked</span><span class="value">' + esc(String(checked)) + ' links checked, ' + esc(String(broken)) + ' broken</span><span class="extra">' + esc(String(working)) + ' working' + (notChecked ? ', ' + esc(String(notChecked)) + ' not checked' : '') + '</span></div>';
   brokenLinksEl.appendChild(summary);
 
   if (data.firstFix) {
@@ -459,10 +459,4 @@ function renderBrokenLinks(data, url) {
     brokenLinksEl.appendChild(wrap);
   });
 
-  if (broken === 0) {
-    const ok = document.createElement("p");
-    ok.className = "panel-sub";
-    ok.textContent = data.firstFix || ("No broken links found in the first " + checked + " links checked.");
-    brokenLinksEl.appendChild(ok);
-  }
 }
