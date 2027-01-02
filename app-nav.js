@@ -30,7 +30,11 @@
         { href: "github.html", text: "GitHub", dot: "github", icon: "github" },
         { href: "bing-webmaster.html", text: "Bing Webmaster Tools", dot: "bing", icon: "bing" },
         { href: "slack.html", text: "Slack alerts", dot: "slack", icon: "slack" },
-        { href: "brightlocal.html", text: "BrightLocal", dot: "brightlocal", icon: "brightlocal" }
+        { href: "brightlocal.html", text: "BrightLocal", dot: "brightlocal", icon: "brightlocal" },
+        { href: "telegram.html", text: "Telegram", dot: "telegram", icon: "telegram" },
+        { href: "trello.html", text: "Trello", dot: "trello", icon: "trello" },
+        { href: "asana.html", text: "Asana", dot: "asana", icon: "asana" },
+        { href: "clickup.html", text: "ClickUp", dot: "clickup", icon: "clickup" }
       ]
     },
     {
@@ -64,6 +68,10 @@
     brightlocal: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>',
     localfalcon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L12 7l7 12z"/><circle cx="12" cy="14" r="2"/></svg>',
     slack: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM15 5a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM5 9a1 1 0 1 0-2 0 1 1 0 0 0 2 0zM5 15a1 1 0 1 0-2 0 1 1 0 0 0 2 0z"/><path d="M9 8h4v2H9zM14 9v4h-2V9zM9 14h4v2H9zM7 9v4h2V9z"/></svg>',
+    telegram: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4L3 11l6 2 2 6 4-4 5 4z"/><path d="M9 13l12-9"/></svg>',
+    trello: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 8v8M15 8v5"/></svg>',
+    asana: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="2.5"/><circle cx="7" cy="16.5" r="2.5"/><circle cx="17" cy="16.5" r="2.5"/></svg>',
+    clickup: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14l8-8 8 8"/><path d="M8 19l4-4 4 4"/></svg>',
     discord: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8c1.5-1.3 3.2-2 5-2s3.5.7 5 2"/><path d="M7 8l-1.5 8c1.5 1.3 3.2 2 5 2s3.5-.7 5-2L17 8"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg>',
     alerts: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4-2.8 6.8-7 8-4.2-1.2-7-4-7-8V7z"/><path d="M9 12l2 2 4-4"/></svg>',
     badge: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4L4.2 8.7l5.4-.8z"/></svg>',
@@ -99,6 +107,10 @@
       if (kind === "localfalcon") return !!localStorage.getItem("pp_localfalcon_key");
       if (kind === "slack") return !!localStorage.getItem("pp_slack_webhook");
       if (kind === "discord") return !!localStorage.getItem("pp_discord_webhook");
+      if (kind === "telegram") return !!localStorage.getItem("pp_telegram_token");
+      if (kind === "trello") return !!(localStorage.getItem("pp_trello_key") && localStorage.getItem("pp_trello_token"));
+      if (kind === "asana") return !!localStorage.getItem("pp_asana_token");
+      if (kind === "clickup") return !!localStorage.getItem("pp_clickup_token");
       if (typeof connectStatus === "undefined" || !connectStatus) return false;
       if (kind === "gsc") return !!(connectStatus["GOOGLE_SEARCH_CONSOLE"] && connectStatus["GOOGLE_SEARCH_CONSOLE"].connected);
       if (kind === "ga") return !!(connectStatus["GOOGLE_ANALYTICS"] && connectStatus["GOOGLE_ANALYTICS"].connected);
