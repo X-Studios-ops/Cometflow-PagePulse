@@ -383,16 +383,27 @@
   }
 
   function parseToolCall(text) {
-    var t = String(text || "").trim();
-    t = t.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
-    if (t.indexOf("{") !== 0 || t.lastIndexOf("}") !== t.length - 1) return null;
-    try {
-      var obj = JSON.parse(t);
-      if (obj && typeof obj.tool === "string" && Object.prototype.hasOwnProperty.call(TOOL_STATUS, obj.tool)) {
-        return { tool: obj.tool, args: (obj.args && typeof obj.args === "object") ? obj.args : {} };
+    var raw = String(text || "");
+    var fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    function tryParse(s) {
+      s = String(s || "").trim();
+      var start = s.indexOf("{");
+      var end = s.lastIndexOf("}");
+      if (start >= 0 && end > start) {
+        try { return JSON.parse(s.slice(start, end + 1)); } catch (e) {}
       }
-    } catch (e) {}
-    return null;
+      try { return JSON.parse(s); } catch (e) {}
+      return null;
+    }
+    var obj = tryParse(raw);
+    if (!obj && fenced) obj = tryParse(fenced[1]);
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+    var name = obj.tool || obj.action || obj.name;
+    if (typeof name !== "string" || !Object.prototype.hasOwnProperty.call(TOOL_STATUS, name)) return null;
+    var args = obj.args || obj.arguments || obj.params || obj.input || {};
+    if (typeof args === "string") { try { args = JSON.parse(args); } catch (e) { args = {}; } }
+    if (!args || typeof args !== "object" || Array.isArray(args)) args = {};
+    return { tool: name, args: args };
   }
 
   function showStatus(text) {
@@ -427,7 +438,36 @@
     }
   }
 
-  function buildPrompt(userText, sessions) {
+  function compactToolData(data, limit) {
+    limit = limit || 6000;
+    var copy;
+    try { copy = JSON.parse(JSON.stringify(data)); } catch (e) { copy = data; }
+    if (Array.isArray(copy) && copy.length > 4) {
+      var note = "... (" + (copy.length - 4) + " more items omitted)";
+      copy = copy.slice(0, 4).concat([note]);
+    }
+    function trimArrays(o) {
+      if (!o || typeof o !== "object") return;
+      if (Array.isArray(o)) { o.forEach(trimArrays); return; }
+      Object.keys(o).forEach(function (k) {
+        var v = o[k];
+        if (Array.isArray(v) && v.length > 4) {
+          var kept = v.slice(0, 4);
+          kept.push("... (" + (v.length - 4) + " more items omitted)");
+          o[k] = kept;
+        } else {
+          trimArrays(v);
+        }
+      });
+    }
+    trimArrays(copy);
+    var s = "";
+    try { s = JSON.stringify(copy); } catch (e) { s = String(copy); }
+    if (s.length > limit) s = s.slice(0, limit) + "... (shortened)";
+    return s;
+  }
+
+  function buildPrompt(userText, sessions, toolResults) {
     var ctx = readCheckContext();
     var lines = [];
     lines.push("You are SiteSage AI, the friendly assistant inside Cometflow SiteSage, a website audit tool.");
@@ -469,41 +509,29 @@
       lines.push("No website check has run yet on this site. If the user asks about their score, failed checks, or site results, say plainly that no check has run yet and ask them to run a check on the home page first. Do not invent any scores or check results.");
     }
     lines.push("");
-    lines.push("Integrations SiteSage has:");
-    lines.push("- Google Search Console, Google Analytics (GA4), GitHub, Bing Webmaster Tools, Cloudflare, Vercel, Netlify, WordPress: connect with the user's own login or token, then SiteSage can talk about their real data.");
-    lines.push("- BrightLocal and Local Falcon: local SEO tools that need the user's own paid API key.");
-    lines.push("- Slack alerts and Discord alerts: send a message to the user's own Slack or Discord channel with their own webhook URL.");
-    lines.push("- Email alerts: coming soon, not live yet.");
-    lines.push("Real data integrations: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress, BrightLocal, Local Falcon. Alerts only: Slack and Discord. Coming soon: Email.");
-    lines.push("Facts to state only when asked: each integration has its own page at /integrations; users paste their own key or webhook and it stays in their browser only, never on our server; keys are never shared; some tools need a paid account. If the user asks how to connect something, give short steps in plain sentences and point to the integration's page. If the user asks about something SiteSage does not have, say so plainly and do not invent integrations or features.");
+    lines.push("Integrations: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress (login or token; real data); BrightLocal, Local Falcon (paid API key); Slack and Discord alerts (webhook); Email alerts (coming soon).");
+    lines.push("Real-data: GSC, GA4, GitHub, Bing, Cloudflare, Vercel, Netlify, WordPress, BrightLocal, Local Falcon. Alerts only: Slack, Discord. Coming soon: Email.");
+    lines.push("Facts if asked: each integration has its own page at /integrations; keys stay in the browser only, never on our server; some need paid accounts. Give short connect steps. Do not invent integrations.");
     lines.push("");
-    lines.push("When the user asks for real data from a connected integration, you can call one action. Reply with a single line of JSON and nothing else, like {\"tool\":\"bing_index\",\"args\":{\"site\":\"example.com\"}}.");
-    lines.push("Actions and what they return:");
-    lines.push("- gsc_sites: list of verified sites in Google Search Console.");
-    lines.push("- gsc_search_data: needs site; returns clicks, impressions, position, top queries, top pages for 28 days.");
-    lines.push("- ga_properties: list of GA4 properties.");
-    lines.push("- ga_report: needs property; returns active users, sessions, views, top pages, top referrers for 28 days.");
-    lines.push("- github_repos: list of the user's repositories.");
-    lines.push("- github_repo: needs repo (owner/name); returns health checks and inspection data.");
-    lines.push("- bing_sites: list of sites in Bing Webmaster Tools.");
-    lines.push("- bing_index: needs site; returns pages in index, crawled pages, crawl errors.");
-    lines.push("- cloudflare_zones: list of Cloudflare zones.");
-    lines.push("- cloudflare_zone: needs zone_id; returns zone status, plan, name servers.");
-    lines.push("- vercel_projects: list of Vercel projects.");
-    lines.push("- vercel_project: needs id; returns framework and latest deploy state.");
-    lines.push("- netlify_sites: list of Netlify sites with state and last publish.");
-    lines.push("- wordpress_info: needs site (or uses saved site); returns site name, post count, REST API health.");
-    lines.push("- brightlocal_locations: list of BrightLocal locations.");
-    lines.push("- localfalcon_account: Local Falcon account info and credits.");
-    lines.push("You may call more than one action across steps to compare data. After you get a tool result, answer in short friendly chat text, no tables, with 2 to 4 plain numbers and one plain sentence saying what the difference means.");
-    lines.push("If an action returns an error or says a tool is not connected, tell the user plainly and give short connect steps. Do not invent data.");
+    lines.push("When the user wants real data from a connected integration, call one action. Reply with one JSON line only, like {\"tool\":\"bing_index\",\"args\":{\"site\":\"example.com\"}}.");
+    lines.push("Actions:");
+    lines.push("gsc_sites: verified sites. gsc_search_data(site): clicks, impressions, position, top queries/pages, 28d. ga_properties: GA4 properties. ga_report(property): users, sessions, views, top pages/referrers, 28d. github_repos: repos. github_repo(repo): health. bing_sites: sites. bing_index(site): indexed, crawled, errors. cloudflare_zones: zones. cloudflare_zone(zone_id): status, plan, NS. vercel_projects: projects. vercel_project(id): framework, deploy. netlify_sites: state, last publish. wordpress_info(site): name, posts, REST health. brightlocal_locations: locations. localfalcon_account: info, credits.");
+    lines.push("You may call more than one action across steps to compare. After a tool result, answer in short friendly chat text, no tables, 2 to 4 plain numbers, one sentence on the difference. If error or not connected, say so and give short connect steps. Do not invent data.");
     lines.push("");
-    lines.push("Recent conversation in this chat:");
-    var history = sessions.slice(0, -1).slice(-10);
+    var history = (sessions || []).slice(-4);
     history.forEach(function (m) {
       if (m.error || m.stopped) return;
-      lines.push((m.role === "user" ? "User: " : "Assistant: ") + String(m.content || "").slice(0, 2000));
+      lines.push((m.role === "user" ? "User: " : "Assistant: ") + String(m.content || "").slice(0, 600));
     });
+    if (Array.isArray(toolResults) && toolResults.length) {
+      toolResults.forEach(function (tr) {
+        lines.push("");
+        lines.push("Real data from the user's connected integration (tool: " + tr.tool + "):");
+        lines.push(compactToolData(tr.data, 6000));
+      });
+    }
+    lines.push("");
+    lines.push("Instruction: Use the real data above to answer the user's original question in a short friendly chat message. If a tool returned an error or missing connection, say so plainly and give short connect steps.");
     lines.push("User: " + userText);
     lines.push("Assistant:");
     return lines.join("\n");
@@ -965,7 +993,8 @@
     appendTyping();
 
     var working = s.messages.slice();
-    var currentText = text;
+    var originalQuestion = text;
+    var toolResults = [];
     var finalAnswer = null;
     var aborted = false;
 
@@ -976,7 +1005,7 @@
           if (state.controller.signal.aborted) { aborted = true; break; }
           removeTyping();
           appendTyping();
-          var prompt = buildPrompt(currentText, working);
+          var prompt = buildPrompt(originalQuestion, working, toolResults);
           var answer = await askAiOnce(prompt, provider, model, key, state.controller.signal);
           var toolCall = parseToolCall(answer);
           if (!toolCall) {
@@ -984,7 +1013,6 @@
             break;
           }
           steps += 1;
-          working.push({ role: "assistant", content: answer.trim() });
           showStatus(TOOL_STATUS[toolCall.tool] || "Checking your data...");
           var result;
           try {
@@ -993,9 +1021,7 @@
             result = { error: (e && e.message) ? e.message : "Tool failed." };
           }
           removeStatus();
-          var resultText = "Tool result for " + toolCall.tool + ": " + JSON.stringify(result).slice(0, 4000);
-          working.push({ role: "user", content: resultText });
-          currentText = "Use the tool result above and answer the user's original question in a short friendly chat message. If the tool returned an error or missing connection, say so plainly and give short connect steps.";
+          toolResults.push({ tool: toolCall.tool, data: result });
         }
         if (aborted) throw { name: "AbortError" };
         removeTyping();
