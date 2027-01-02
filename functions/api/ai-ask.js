@@ -47,7 +47,7 @@ const PROVIDERS = {
   },
   openrouter: {
     build: (key, prompt, model) => ({
-      url: "https://api.openrouter.ai/api/v1/chat/completions",
+      url: "https://openrouter.ai/api/v1/chat/completions",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
       body: { model, max_tokens: 2048, messages: [{ role: "user", content: prompt }] },
     }),
@@ -115,16 +115,29 @@ export async function onRequest(context) {
   if (!prompt) return json({ ok: false, reason: "No prompt provided." }, 400);
 
   const spec = PROVIDERS[provider].build(key, prompt, model);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 50000);
-  let res;
-  try {
-    res = await fetch(spec.url, { method: "POST", headers: spec.headers, body: JSON.stringify(spec.body), signal: controller.signal });
-  } catch (e) {
+  const RETRY_STATUSES = [502, 503, 504, 529];
+  const MAX_RETRIES = 2;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  let res = null;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 50000);
+    try {
+      res = await fetch(spec.url, { method: "POST", headers: spec.headers, body: JSON.stringify(spec.body), signal: controller.signal });
+    } catch (e) {
+      clearTimeout(timer);
+      return json({ ok: false, reason: "The provider request timed out or failed." }, 200);
+    }
     clearTimeout(timer);
-    return json({ ok: false, reason: "The provider request timed out or failed." }, 200);
+    if (RETRY_STATUSES.includes(res.status) && attempt < MAX_RETRIES) {
+      console.error("AI provider " + provider + " returned HTTP " + res.status + "; retry " + (attempt + 1) + " of " + MAX_RETRIES + ".");
+      try { await res.text(); } catch (e) {}
+      await wait(800 * (attempt + 1));
+      continue;
+    }
+    break;
   }
-  clearTimeout(timer);
 
   const text = await res.text();
   let data = null;
@@ -136,6 +149,10 @@ export async function onRequest(context) {
       apiMessage = typeof data.error === "string" ? data.error : (data.error.message || "");
     } else if (data && data.message) {
       apiMessage = data.message;
+    }
+    if (RETRY_STATUSES.includes(res.status)) {
+      console.error("AI provider " + provider + " still returned HTTP " + res.status + " after " + (MAX_RETRIES + 1) + " attempts." + (apiMessage ? " Provider message: " + String(apiMessage).replace(/\s+/g, " ").slice(0, 200) : ""));
+      return json({ ok: false, reason: "This AI model is busy right now. Please try again in a moment." }, 200);
     }
     return json({ ok: false, reason: reasonForStatus(res.status, apiMessage) }, 200);
   }
